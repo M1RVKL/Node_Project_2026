@@ -50,5 +50,52 @@
 * **CD / Стейдж:** **Docker Compose + Nginx** — для контейнеризації бази даних, бекенду та роутингу фронтенду на стейдж-сервері з публічним доступом.
 
 * **ER-діаграма(буде змінюватись):**
-[Base.drawio](https://github.com/user-attachments/files/33290519/Base.drawio)
+```mermaid
+erDiagram
+    USERS ||--o{ REGISTRATIONS : "registers"
+    TOURNAMENTS ||--o{ REGISTRATIONS : "has"
+    TOURNAMENTS ||--o{ MATCHES : "contains"
+    USERS |o--o{ MATCHES : "plays as P1/P2"
+    USERS |o--o{ MATCHES : "wins"
+    MATCHES ||--o{ SETS : "consists of"
+
+    USERS {
+        uuid id PK
+        string nickname UK
+        int elo_rating
+        datetime created_at
+    }
+
+    TOURNAMENTS {
+        uuid id PK
+        string name
+        string status "PENDING | ACTIVE | COMPLETED"
+        int capacity
+        datetime created_at
+    }
+
+    REGISTRATIONS {
+        uuid user_id PK, FK
+        uuid tournament_id PK, FK
+        datetime registered_at
+    }
+
+    MATCHES {
+        uuid id PK
+        uuid tournament_id FK
+        uuid p1_id FK "nullable (future round)"
+        uuid p2_id FK "nullable (future round)"
+        uuid winner_id FK "nullable"
+        int round
+        string status "PENDING | IN_PROGRESS | COMPLETED | DISPUTED"
+    }
+
+    SETS {
+        uuid id PK
+        uuid match_id FK
+        int set_number
+        int p1_score
+        int p2_score
+    }
+```
 
