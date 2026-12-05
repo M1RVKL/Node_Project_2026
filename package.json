@@ -1,6 +1,9 @@
 {
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
     "eslint": "^10.12.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
@@ -9,7 +12,11 @@
     "typescript-eslint": "^8.71.1"
   },
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint": "eslint .",
+    "build": "tsc",
+    "dev": "tsc && node dist/index.js",
+    "test": "tsc && node --test dist/smoke.test.js"
   },
   "lint-staged": {
     "src/**/*.{ts,js}": [

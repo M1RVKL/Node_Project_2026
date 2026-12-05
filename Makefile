@@ -10,11 +10,9 @@ up:
 down:
 	docker compose down
 
-db-migrate:
-	npx prisma migrate dev
 
 lint:
-	npx eslint . --ext .ts
+	npm run lint
 
 format:
 	npx prettier --write "src/**/*.ts"
