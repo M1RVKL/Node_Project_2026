@@ -23,5 +23,9 @@
       "eslint --fix",
       "prettier --write"
     ]
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "pino": "^10.4.0"
   }
 }
