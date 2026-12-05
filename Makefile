@@ -9,8 +9,6 @@ up:
 down:
 	docker compose down
 
-db-migrate:
-	npx prisma migrate dev
 
 lint:
 	npm run lint
