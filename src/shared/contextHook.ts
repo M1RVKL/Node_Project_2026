@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { requestContext } from "./context.js";
+import { logger } from "./logger.js";
 
 export function registerContextHook(app: FastifyInstance): void {
   app.addHook("onRequest", (request, reply, done) => {
@@ -18,5 +19,18 @@ export function registerContextHook(app: FastifyInstance): void {
     requestContext.run({ businessProcessId, userId }, () => {
       done();
     });
+  });
+
+  app.addHook("onResponse", (request, reply, done) => {
+    logger.info(
+      {
+        method: request.method,
+        url: request.url,
+        statusCode: reply.statusCode,
+        durationMs: Math.round(reply.elapsedTime),
+      },
+      "HTTP request completed",
+    );
+    done();
   });
 }
