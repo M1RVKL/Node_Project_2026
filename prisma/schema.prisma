@@ -22,14 +22,16 @@ model Tournament {
   capacity  Int
   createdAt DateTime @default(now()) @map("created_at")
 
+  matches   Match[]
+
   @@map("tournaments")
 }
 
 model Match {
-  id           String   @id @default(uuid())
-  tournamentId String   @map("tournament_id")
-  status       String   @default("pending")
-  createdAt    DateTime @default(now()) @map("created_at")
+  id           String     @id @default(uuid())
+  tournamentId String     @map("tournament_id")
+  status       String     @default("pending")
+  createdAt    DateTime   @default(now()) @map("created_at")
 
   tournament   Tournament @relation(fields: [tournamentId], references: [id])
 
