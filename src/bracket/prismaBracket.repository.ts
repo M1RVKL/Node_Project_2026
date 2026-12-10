@@ -111,31 +111,25 @@ export class PrismaBracketRepository implements IBracketRepository {
           );
         }
 
-        const inserted: MatchRecord[] = [];
-        for (const match of matches) {
-          const created = await tx.match.create({
-            data: {
-              tournamentId: match.tournamentId,
-              player1Id: match.player1Id,
-              player2Id: match.player2Id,
-              round: match.round,
-              status: match.status,
-            },
-            select: {
-              id: true,
-              tournamentId: true,
-              player1Id: true,
-              player2Id: true,
-              scorePlayer1: true,
-              scorePlayer2: true,
-              status: true,
-              round: true,
-            },
-          });
-          inserted.push(created);
-        }
-
-        return inserted;
+        return tx.match.createManyAndReturn({
+          data: matches.map((match) => ({
+            tournamentId: match.tournamentId,
+            player1Id: match.player1Id,
+            player2Id: match.player2Id,
+            round: match.round,
+            status: match.status,
+          })),
+          select: {
+            id: true,
+            tournamentId: true,
+            player1Id: true,
+            player2Id: true,
+            scorePlayer1: true,
+            scorePlayer2: true,
+            status: true,
+            round: true,
+          },
+        });
       }),
     );
 
