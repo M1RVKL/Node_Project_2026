@@ -26,6 +26,8 @@
     ]
   },
   "dependencies": {
+    "fastify": "^5.12.8",
+    "pino": "^10.4.0",
     "@prisma/client": "^6.19.3"
   }
 }
