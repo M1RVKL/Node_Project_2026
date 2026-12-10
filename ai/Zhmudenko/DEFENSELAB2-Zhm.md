@@ -5,7 +5,7 @@
 - **Розмежування внеску в команді:** Спільний контекст `AsyncLocalStorage` та Pino-логер (`src/shared/context.ts`, `contextHook.ts`, `logger.ts`) реалізував Бєлов; схему БД `prisma/schema.prisma`, міграції та `src/db.ts` — Кореняко. Мій внесок — глобальний обробник помилок і його інтеграція з логером, механізм ретраїв та повна вертикаль `src/users/` і `src/bracket/`.
 - **Pull Requests:**
   - Інфраструктурний фундамент (Етап 0): **PR #6** (змерджено в `main`, коміт `60a1c7b`).
-  - Основна вертикаль (Етапи 1–3): **PR #<НОМЕР_PR>** (гілка `feat/lab2-users-and-bracket`).
+  - Основна вертикаль (Етапи 1–3): **[PR #12](https://github.com/M1RVKL/Node_Project_2026/pull/12)** (гілка `feat/lab2-users-and-bracket`).
 - **Вхідна специфікація:** `specs/users-bracket-spec.md` (v1.0 `29c8ae4` → v1.1 `1603eaf`, перенесено зі `standards/` у `specs/`).
 - **Логи промптів AI (Antigravity):** `ai/Zhmudenko/03-lab2-error-handler.md`, `ai/Zhmudenko/04-lab2-static-prototype.md`, `ai/Zhmudenko/05-lab2-db-integration.md`, `ai/Zhmudenko/06-lab2-fix-n-plus-1.md`.
 
