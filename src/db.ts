@@ -1,13 +1,52 @@
+import { existsSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
+import { logger } from "./shared/logger.js";
 
-export const prisma = new PrismaClient();
+if (existsSync(".env")) {
+  process.loadEnvFile(".env");
+}
+
+const basePrisma = new PrismaClient();
+
+export const prisma = basePrisma.$extends({
+  name: "queryLogger",
+  query: {
+    async $allOperations({ model, operation, args, query }) {
+      const start = performance.now();
+      try {
+        const result = await query(args);
+        logger.info(
+          {
+            dbModel: model ?? "raw",
+            dbOperation: operation,
+            durationMs: Number((performance.now() - start).toFixed(2)),
+          },
+          "DB query executed",
+        );
+        return result;
+      } catch (error) {
+        logger.warn(
+          {
+            dbModel: model ?? "raw",
+            dbOperation: operation,
+            durationMs: Number((performance.now() - start).toFixed(2)),
+          },
+          "DB query failed",
+        );
+        throw error;
+      }
+    },
+  },
+});
+
+export type DbClient = typeof prisma;
 
 export async function checkDatabaseConnection(): Promise<void> {
   try {
     await prisma.$queryRaw`SELECT now()`;
-    console.log("Database connection established");
+    logger.info("Database connection established");
   } catch (error) {
-    console.error("Database connection failed:", error);
+    logger.error({ err: error }, "Database connection failed");
     await prisma.$disconnect();
     throw error;
   }

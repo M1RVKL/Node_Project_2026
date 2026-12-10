@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyBaseLogger } from "fastify";
 import { checkDatabaseConnection, prisma } from "./db.js";
 import { InMemoryTournamentRepository } from "./registration/inMemory.repository.js";
+import { PostgresTournamentRepository } from "./registration/postgres.repository.js";
 import { registerTournamentRoutes } from "./registration/routes.js";
 import { TournamentService } from "./registration/service.js";
 import { registerContextHook } from "./shared/contextHook.js";
@@ -24,8 +25,12 @@ const app = Fastify({
 registerContextHook(app);
 registerGlobalErrorHandler(app);
 
-// 2. Composition Root (збірка залежностей)
-const tournamentRepository = new InMemoryTournamentRepository();
+// 2. Composition Root (вибір сховища без змін у сервісі чи роутах)
+const storageMode = process.env.STORAGE_MODE ?? "postgres";
+const tournamentRepository =
+  storageMode === "memory"
+    ? new InMemoryTournamentRepository()
+    : new PostgresTournamentRepository(prisma);
 const tournamentService = new TournamentService(tournamentRepository);
 
 // 3. Роути
@@ -35,8 +40,6 @@ app.get("/health", async () => {
 });
 
 registerTournamentRoutes(app, tournamentService);
-
-const storageMode = process.env.STORAGE_MODE ?? "memory";
 
 app.addHook("onClose", async () => {
   if (storageMode !== "memory") {
