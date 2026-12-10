@@ -1,0 +1,119 @@
+import { randomUUID } from "node:crypto";
+import { NotFoundError } from "../shared/errors/AppError.js";
+import type {
+  CreateTournamentData,
+  Registration,
+  Tournament,
+  TournamentDetails,
+  TournamentRepository,
+  TournamentRuleCheck,
+  TournamentStatus,
+} from "./repository.interface.js";
+
+export class InMemoryTournamentRepository implements TournamentRepository {
+  private readonly tournaments = new Map<string, Tournament>();
+  private readonly registrations = new Map<string, Registration[]>();
+
+  public async create(data: CreateTournamentData): Promise<Tournament> {
+    const tournament: Tournament = {
+      id: randomUUID(),
+      title: data.title,
+      maxPlayers: data.maxPlayers,
+      currentPlayers: 0,
+      status: "pending",
+      createdAt: new Date(),
+    };
+
+    this.tournaments.set(tournament.id, tournament);
+    this.registrations.set(tournament.id, []);
+
+    return { ...tournament };
+  }
+
+  public async findAll(status?: TournamentStatus): Promise<Tournament[]> {
+    const items: Tournament[] = [];
+
+    for (const tournament of this.tournaments.values()) {
+      if (status && tournament.status !== status) {
+        continue;
+      }
+
+      const list = this.registrations.get(tournament.id) ?? [];
+      items.push({
+        ...tournament,
+        currentPlayers: list.length,
+      });
+    }
+
+    return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  public async findById(id: string): Promise<TournamentDetails | null> {
+    const tournament = this.tournaments.get(id);
+    if (!tournament) {
+      return null;
+    }
+
+    const list = this.registrations.get(id) ?? [];
+    return {
+      ...tournament,
+      currentPlayers: list.length,
+      registrations: [...list],
+    };
+  }
+
+  public async registerPlayer(
+    tournamentId: string,
+    userId: string,
+    validate: TournamentRuleCheck,
+  ): Promise<Registration> {
+    const tournament = this.tournaments.get(tournamentId);
+    const list = this.registrations.get(tournamentId) ?? [];
+    const details: TournamentDetails | null = tournament
+      ? { ...tournament, currentPlayers: list.length, registrations: [...list] }
+      : null;
+
+    validate(details);
+    if (!tournament) {
+      throw new NotFoundError("Tournament not found");
+    }
+
+    const registration: Registration = {
+      id: randomUUID(),
+      tournamentId,
+      userId,
+      registeredAt: new Date(),
+    };
+
+    list.push(registration);
+    this.registrations.set(tournamentId, list);
+    tournament.currentPlayers = list.length;
+
+    return registration;
+  }
+
+  public async cancelRegistration(
+    tournamentId: string,
+    userId: string,
+    validate: TournamentRuleCheck,
+  ): Promise<void> {
+    const tournament = this.tournaments.get(tournamentId);
+    const list = this.registrations.get(tournamentId) ?? [];
+    const details: TournamentDetails | null = tournament
+      ? { ...tournament, currentPlayers: list.length, registrations: [...list] }
+      : null;
+
+    validate(details);
+    if (!tournament) {
+      throw new NotFoundError("Tournament not found");
+    }
+
+    const index = list.findIndex((item) => item.userId === userId);
+    if (index === -1) {
+      throw new NotFoundError("Registration not found");
+    }
+
+    list.splice(index, 1);
+    tournament.currentPlayers = list.length;
+  }
+}
