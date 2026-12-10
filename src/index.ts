@@ -6,13 +6,16 @@ async function main(): Promise<void> {
   const storageMode: StorageMode =
     process.env.STORAGE_MODE === "prisma" ? "prisma" : "memory";
 
-  if (storageMode !== "memory") {
+  if (storageMode === "prisma") {
     await checkDatabaseConnection();
   }
 
-  const app = buildApp({ storageMode });
+  const app = buildApp({
+    storageMode,
+    ...(storageMode === "prisma" ? { prisma } : {}),
+  });
 
-  if (storageMode !== "memory") {
+  if (storageMode === "prisma") {
     app.addHook("onClose", async () => {
       await prisma.$disconnect();
     });
