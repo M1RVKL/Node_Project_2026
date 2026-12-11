@@ -1,7 +1,14 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { getContext } from "../context.js";
 import { mapToAppError } from "../errors/errorMapper.js";
+import { logger } from "../logger.js";
 
 function resolveBusinessProcessId(request: FastifyRequest): string {
+  const contextId = getContext()?.businessProcessId;
+  if (typeof contextId === "string" && contextId.trim().length > 0) {
+    return contextId;
+  }
+
   const headerValue = request.headers["x-business-process-id"];
   if (typeof headerValue === "string" && headerValue.trim().length > 0) {
     return headerValue;
@@ -12,7 +19,8 @@ function resolveBusinessProcessId(request: FastifyRequest): string {
 
 /**
  * Registers the global Fastify error handler that normalizes errors,
- * logs them with businessProcessId correlation, and returns a uniform JSON body.
+ * logs them via the shared Pino logger with businessProcessId correlation,
+ * and returns a uniform JSON body.
  */
 export function registerGlobalErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
@@ -26,9 +34,9 @@ export function registerGlobalErrorHandler(app: FastifyInstance): void {
     };
 
     if (appError.statusCode >= 500) {
-      app.log.error(logContext, appError.message);
+      logger.error(logContext, appError.message);
     } else {
-      app.log.warn(logContext, appError.message);
+      logger.warn(logContext, appError.message);
     }
 
     return reply.status(appError.statusCode).send({
