@@ -3,8 +3,11 @@ import { checkDatabaseConnection, prisma } from "./db.js";
 import { logger } from "./shared/logger.js";
 
 async function main(): Promise<void> {
+  const rawStorageMode = process.env.STORAGE_MODE;
   const storageMode: StorageMode =
-    process.env.STORAGE_MODE === "prisma" ? "prisma" : "memory";
+    rawStorageMode === "prisma" || rawStorageMode === "postgres"
+      ? "prisma"
+      : "memory";
 
   if (storageMode === "prisma") {
     await checkDatabaseConnection();

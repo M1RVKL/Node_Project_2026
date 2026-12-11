@@ -37,7 +37,7 @@ export const prisma = basePrisma.$extends({
       }
     },
   },
-});
+}) as unknown as PrismaClient;
 
 export type DbClient = typeof prisma;
 
