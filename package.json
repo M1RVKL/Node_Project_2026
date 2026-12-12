@@ -9,6 +9,7 @@
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
     "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1"
   },
@@ -17,7 +18,8 @@
     "lint": "eslint .",
     "build": "tsc",
     "dev": "tsc && node dist/index.js",
-    "test": "tsc && node --test dist/smoke.test.js"
+    "test": "tsc && node --test dist/smoke.test.js",
+    "seed": "tsx prisma/seed.ts"
   },
   "lint-staged": {
     "src/**/*.{ts,js}": [

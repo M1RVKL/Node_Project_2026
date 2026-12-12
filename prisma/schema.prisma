@@ -55,6 +55,8 @@ model Match {
   scorePlayer1    Int?             @map("score_player1")
   scorePlayer2    Int?             @map("score_player2")
   idempotencyKeys IdempotencyKey[]
+  sets            MatchSet[]
+  disputes        MatchDispute[]
   player1         User             @relation("Player1", fields: [player1Id], references: [id])
   player2         User             @relation("Player2", fields: [player2Id], references: [id])
   tournament      Tournament       @relation(fields: [tournamentId], references: [id])
@@ -76,4 +78,27 @@ model IdempotencyKey {
 
   @@unique([key, userId, matchId])
   @@map("idempotency_keys")
+}
+
+model MatchSet {
+  id        String   @id @default(uuid())
+  matchId   String   @map("match_id")
+  setNumber Int      @map("set_number")
+  player1   Int
+  player2   Int
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, setNumber])
+  @@map("match_sets")
+}
+
+model MatchDispute {
+  id        String   @id @default(uuid())
+  matchId   String   @map("match_id")
+  reason    String
+  status    String   @default("open")
+  createdAt DateTime @default(now()) @map("created_at")
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@map("match_disputes")
 }
