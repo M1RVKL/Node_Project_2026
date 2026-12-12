@@ -41,6 +41,10 @@ export const prisma = basePrisma.$extends({
 
 export type DbClient = typeof prisma;
 
+export async function disconnectDatabase(): Promise<void> {
+  await basePrisma.$disconnect();
+}
+
 export async function checkDatabaseConnection(): Promise<void> {
   try {
     await prisma.$queryRaw`SELECT now()`;

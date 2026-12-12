@@ -7,6 +7,7 @@ import type { IBracketRepository } from "./bracket/bracket.types.js";
 import { InMemoryBracketRepository } from "./bracket/inMemoryBracket.repository.js";
 import { PrismaBracketRepository } from "./bracket/prismaBracket.repository.js";
 import { type DbClient, prisma as defaultPrisma } from "./db.js";
+import matchRoutes from "./match/routes.js";
 import { InMemoryTournamentRepository } from "./registration/inMemory.repository.js";
 import { PostgresTournamentRepository } from "./registration/postgres.repository.js";
 import type { TournamentRepository } from "./registration/repository.interface.js";
@@ -83,6 +84,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerUserRoutes(app, userService);
   registerBracketRoutes(app, bracketService);
   registerTournamentRoutes(app, tournamentService);
+  app.register(matchRoutes);
 
   return app;
 }

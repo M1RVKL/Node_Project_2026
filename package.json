@@ -8,8 +8,8 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
-    "tsx": "^4.23.15",
     "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1"
   },
@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "build": "tsc",
     "dev": "tsc && node dist/index.js",
-    "test": "tsc && node --test \"dist/**/*.test.js\""
+    "test": "tsc && node --test \"dist/**/*.test.js\"",
+    "seed": "tsx prisma/seed.ts"
   },
   "lint-staged": {
     "src/**/*.{ts,js}": [
@@ -27,9 +28,9 @@
     ]
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "fastify": "^5.12.8",
-    "zod": "^4.6.7",
     "pino": "^10.4.0",
-    "@prisma/client": "^6.19.3"
+    "zod": "^4.6.7"
   }
 }
