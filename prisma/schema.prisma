@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,29 +8,27 @@ datasource db {
 }
 
 model User {
-  id               String            @id @default(uuid())
-  email            String            @unique
+  id               String           @id @default(uuid())
+  email            String           @unique
   name             String?
-  createdAt        DateTime          @default(now()) @map("created_at")
-
-  registrations    Registration[]
-  matchesAsPlayer1 Match[]           @relation("Player1")
-  matchesAsPlayer2 Match[]           @relation("Player2")
+  createdAt        DateTime         @default(now()) @map("created_at")
   idempotencyKeys  IdempotencyKey[]
+  matchesAsPlayer1 Match[]          @relation("Player1")
+  matchesAsPlayer2 Match[]          @relation("Player2")
+  registrations    Registration[]
 
   @@map("users")
 }
 
 model Tournament {
   id             String         @id @default(uuid())
-  title          String
-  maxPlayers     Int            @map("max_players")
-  currentPlayers Int            @default(0) @map("current_players")
-  status         String         @default("pending")
   createdAt      DateTime       @default(now()) @map("created_at")
-
-  registrations  Registration[]
+  currentPlayers Int            @default(0) @map("current_players")
+  maxPlayers     Int            @map("max_players")
+  status         String         @default("pending")
+  title          String
   matches        Match[]
+  registrations  Registration[]
 
   @@map("tournaments")
 }
@@ -41,7 +38,6 @@ model Registration {
   tournamentId String     @map("tournament_id")
   userId       String     @map("user_id")
   registeredAt DateTime   @default(now()) @map("registered_at")
-
   tournament   Tournament @relation(fields: [tournamentId], references: [id])
   user         User       @relation(fields: [userId], references: [id])
 
@@ -50,19 +46,18 @@ model Registration {
 }
 
 model Match {
-  id           String           @id @default(uuid())
-  tournamentId String           @map("tournament_id")
-  player1Id    String           @map("player1_id")
-  player2Id    String           @map("player2_id")
-  scorePlayer1 Int?             @map("score_player1")
-  scorePlayer2 Int?             @map("score_player2")
-  status       String           @default("pending")
-  round        Int?
-
-  tournament   Tournament      @relation(fields: [tournamentId], references: [id])
-  player1      User             @relation("Player1", fields: [player1Id], references: [id])
-  player2      User             @relation("Player2", fields: [player2Id], references: [id])
+  id              String           @id @default(uuid())
+  tournamentId    String           @map("tournament_id")
+  status          String           @default("pending")
+  player1Id       String           @map("player1_id")
+  player2Id       String           @map("player2_id")
+  round           Int?
+  scorePlayer1    Int?             @map("score_player1")
+  scorePlayer2    Int?             @map("score_player2")
   idempotencyKeys IdempotencyKey[]
+  player1         User             @relation("Player1", fields: [player1Id], references: [id])
+  player2         User             @relation("Player2", fields: [player2Id], references: [id])
+  tournament      Tournament       @relation(fields: [tournamentId], references: [id])
 
   @@map("matches")
 }
@@ -76,9 +71,8 @@ model IdempotencyKey {
   status          String   @default("IN_PROGRESS")
   createdAt       DateTime @default(now()) @map("created_at")
   expiresAt       DateTime @map("expires_at")
-
-  user            User     @relation(fields: [userId], references: [id])
   match           Match    @relation(fields: [matchId], references: [id])
+  user            User     @relation(fields: [userId], references: [id])
 
   @@unique([key, userId, matchId])
   @@map("idempotency_keys")
