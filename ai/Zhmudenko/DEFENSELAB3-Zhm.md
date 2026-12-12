@@ -3,6 +3,7 @@
 - **Студент:** Даніїл Жмуденко (ІМ-42)
 - **Pull Request:** **PR #<НОМЕР_PR>** (гілка `feat/lab3-testing-zhmudenko`)
 - **Вхідна специфікація:** `specs/lab3-testing-users-bracket-spec.md` (v1.0, коміт `71f68b6`)
+- **ADR:** [`standards/adr/zhmudenko002.md`](../../standards/adr/zhmudenko002.md) — вибір Playwright (`APIRequestContext` + `webServer`) для E2E-тестування
 - **Логи промптів AI (Antigravity):**
   - `ai/Zhmudenko/07-lab3-playwright-makefile-migration.md`
   - `ai/Zhmudenko/08-lab3-bracket-unit-tests.md`
