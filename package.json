@@ -26,6 +26,7 @@
     ]
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3"
+    "@prisma/client": "^6.19.3",
+    "fastify": "^5.12.9"
   }
 }
