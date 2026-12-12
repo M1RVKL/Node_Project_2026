@@ -12,7 +12,7 @@ const config = {
     "src/registration/service.ts",
     "src/registration/schemas.ts",
     // Даніїл та Антон додадуть сюди свої критичні модулі:
-    // "src/bracket/bracket.service.ts",
+    "src/bracket/bracket.service.ts",
     // "src/rules-engine/**/*.ts",
   ],
   reporters: ["progress", "clear-text", "html"],
