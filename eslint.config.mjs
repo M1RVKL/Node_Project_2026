@@ -8,6 +8,7 @@ export default [
       "node_modules/**",
       "coverage/**",
       "reports/**",
+      "test-results/**",
       ".stryker-tmp/**",
       "vitest*.config.ts",
       "stryker.config.mjs",

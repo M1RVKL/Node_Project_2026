@@ -1,5 +1,4 @@
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+import { describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import {
   createSeededInMemoryStore,
@@ -28,17 +27,17 @@ describe("Users routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 201);
+    expect(response.statusCode).toBe(201);
     const body = response.json() as {
       id: string;
       email: string;
       name: string | null;
       createdAt: string;
     };
-    assert.equal(typeof body.id, "string");
-    assert.equal(body.email, "new.player@example.com");
-    assert.equal(body.name, "New Player");
-    assert.equal(typeof body.createdAt, "string");
+    expect(typeof body.id).toBe("string");
+    expect(body.email).toBe("new.player@example.com");
+    expect(body.name).toBe("New Player");
+    expect(typeof body.createdAt).toBe("string");
   });
 
   it("POST /users returns 400 VALIDATION_ERROR with businessProcessId on invalid email", async () => {
@@ -56,11 +55,11 @@ describe("Users routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 400);
+    expect(response.statusCode).toBe(400);
     const body = response.json() as ErrorResponseBody;
-    assert.equal(body.error.code, "VALIDATION_ERROR");
-    assert.equal(body.error.businessProcessId, "bp-invalid-email");
-    assert.ok(Array.isArray(body.error.details));
+    expect(body.error.code).toBe("VALIDATION_ERROR");
+    expect(body.error.businessProcessId).toBe("bp-invalid-email");
+    expect(Array.isArray(body.error.details)).toBe(true);
   });
 
   it("POST /users returns 409 CONFLICT with businessProcessId on duplicate email", async () => {
@@ -78,11 +77,11 @@ describe("Users routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 409);
+    expect(response.statusCode).toBe(409);
     const body = response.json() as ErrorResponseBody;
-    assert.equal(body.error.code, "CONFLICT");
-    assert.equal(body.error.businessProcessId, "bp-duplicate-email");
-    assert.equal(body.error.details, null);
+    expect(body.error.code).toBe("CONFLICT");
+    expect(body.error.businessProcessId).toBe("bp-duplicate-email");
+    expect(body.error.details).toBeNull();
   });
 
   it("GET /users/:id/stats returns 200 with accurate wins, losses, and winRate", async () => {
@@ -116,8 +115,8 @@ describe("Users routes (memory mode)", () => {
       url: `/users/${SEED_IDS.users.alice}/stats`,
     });
 
-    assert.equal(aliceResponse.statusCode, 200);
-    assert.deepEqual(aliceResponse.json(), {
+    expect(aliceResponse.statusCode).toBe(200);
+    expect(aliceResponse.json()).toEqual({
       userId: SEED_IDS.users.alice,
       email: "alice@example.com",
       name: "Alice",
@@ -133,8 +132,8 @@ describe("Users routes (memory mode)", () => {
       url: `/users/${SEED_IDS.users.charlie}/stats`,
     });
 
-    assert.equal(charlieResponse.statusCode, 200);
-    assert.deepEqual(charlieResponse.json(), {
+    expect(charlieResponse.statusCode).toBe(200);
+    expect(charlieResponse.json()).toEqual({
       userId: SEED_IDS.users.charlie,
       email: "charlie@example.com",
       name: "Charlie",
@@ -157,11 +156,11 @@ describe("Users routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 400);
+    expect(response.statusCode).toBe(400);
     const body = response.json() as ErrorResponseBody;
-    assert.equal(body.error.code, "VALIDATION_ERROR");
-    assert.equal(body.error.businessProcessId, "bp-invalid-uuid");
-    assert.ok(Array.isArray(body.error.details));
+    expect(body.error.code).toBe("VALIDATION_ERROR");
+    expect(body.error.businessProcessId).toBe("bp-invalid-uuid");
+    expect(Array.isArray(body.error.details)).toBe(true);
   });
 
   it("GET /users/:id/stats returns 404 NOT_FOUND for non-existent user", async () => {
@@ -175,10 +174,10 @@ describe("Users routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 404);
+    expect(response.statusCode).toBe(404);
     const body = response.json() as ErrorResponseBody;
-    assert.equal(body.error.code, "NOT_FOUND");
-    assert.equal(body.error.businessProcessId, "bp-missing-user");
-    assert.equal(body.error.details, null);
+    expect(body.error.code).toBe("NOT_FOUND");
+    expect(body.error.businessProcessId).toBe("bp-missing-user");
+    expect(body.error.details).toBeNull();
   });
 });
