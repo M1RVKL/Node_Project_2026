@@ -7,6 +7,15 @@ import type { UserRecord, UserStats } from "../users/user.types.js";
 import type { BracketView, GeneratedBracketResult } from "./bracket.types.js";
 import { PrismaBracketRepository } from "./prismaBracket.repository.js";
 
+interface ErrorResponseBody {
+  error: {
+    code: string;
+    message: string;
+    businessProcessId: string;
+    details: unknown;
+  };
+}
+
 describe("Prisma Users & Bracket integration", () => {
   let app: FastifyInstance;
   const createdTournamentIds: string[] = [];
@@ -184,5 +193,89 @@ describe("Prisma Users & Bracket integration", () => {
     });
     expect(reloadedTournament).not.toBeNull();
     expect(reloadedTournament?.status).toBe("pending");
+  });
+
+  it("handles concurrent bracket generation without duplicate matches (one 201, one 409)", async () => {
+    const suffix = randomUUID();
+
+    const players = await Promise.all(
+      [1, 2, 3, 4].map((index) =>
+        prisma.user.create({
+          data: {
+            email: `race-p${index}-${suffix}@example.com`,
+            name: `Race Player ${index}`,
+          },
+        }),
+      ),
+    );
+    for (const player of players) {
+      createdUserIds.push(player.id);
+    }
+
+    const tournament = await prisma.tournament.create({
+      data: {
+        title: `Race Condition Cup ${suffix}`,
+        maxPlayers: 4,
+        currentPlayers: 4,
+        status: "pending",
+      },
+    });
+    createdTournamentIds.push(tournament.id);
+
+    await prisma.registration.createMany({
+      data: players.map((player) => ({
+        tournamentId: tournament.id,
+        userId: player.id,
+      })),
+    });
+
+    const responses = await Promise.all([
+      app.inject({
+        method: "POST",
+        url: `/tournaments/${tournament.id}/bracket`,
+      }),
+      app.inject({
+        method: "POST",
+        url: `/tournaments/${tournament.id}/bracket`,
+      }),
+    ]);
+
+    const sortedStatusCodes = responses
+      .map((response) => response.statusCode)
+      .sort((a, b) => a - b);
+    expect(sortedStatusCodes).toEqual([201, 409]);
+
+    const createdResponse = responses.find(
+      (response) => response.statusCode === 201,
+    );
+    const conflictResponse = responses.find(
+      (response) => response.statusCode === 409,
+    );
+
+    expect(createdResponse).toBeDefined();
+    expect(conflictResponse).toBeDefined();
+
+    if (createdResponse) {
+      const generated = createdResponse.json<GeneratedBracketResult>();
+      expect(generated.tournamentId).toBe(tournament.id);
+      expect(generated.status).toBe("in_progress");
+      expect(generated.matches).toHaveLength(2);
+    }
+
+    if (conflictResponse) {
+      const errorBody = conflictResponse.json<ErrorResponseBody>();
+      expect(errorBody.error.code).toBe("CONFLICT");
+    }
+
+    const persistedMatchesCount = await prisma.match.count({
+      where: { tournamentId: tournament.id },
+    });
+    expect(persistedMatchesCount).toBe(2);
+
+    const updatedTournament = await prisma.tournament.findUnique({
+      where: { id: tournament.id },
+    });
+    expect(updatedTournament).not.toBeNull();
+    expect(updatedTournament?.status).toBe("in_progress");
   });
 });
