@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { ConflictError } from "../errors/AppError.js";
 import { withDbRetry } from "./withRetry.js";
 
@@ -35,8 +34,8 @@ describe("withDbRetry", () => {
       { maxAttempts: 3, baseDelayMs: 1 },
     );
 
-    assert.equal(result, "ok");
-    assert.equal(attempts, 1);
+    expect(result).toBe("ok");
+    expect(attempts).toBe(1);
   });
 
   it("retries on P2034 write conflict and succeeds", async () => {
@@ -56,8 +55,8 @@ describe("withDbRetry", () => {
       { maxAttempts: 3, baseDelayMs: 1 },
     );
 
-    assert.equal(result, "recovered-p2034");
-    assert.equal(attempts, 2);
+    expect(result).toBe("recovered-p2034");
+    expect(attempts).toBe(2);
   });
 
   it("retries on 40001 serialization failure in error.code and error.meta.code", async () => {
@@ -81,8 +80,8 @@ describe("withDbRetry", () => {
       { maxAttempts: 3, baseDelayMs: 1 },
     );
 
-    assert.equal(result, "recovered-40001");
-    assert.equal(attempts, 3);
+    expect(result).toBe("recovered-40001");
+    expect(attempts).toBe(3);
   });
 
   it("retries on 40P01 deadlock detected and succeeds", async () => {
@@ -99,72 +98,55 @@ describe("withDbRetry", () => {
       { maxAttempts: 3, baseDelayMs: 1 },
     );
 
-    assert.equal(result, "recovered-40P01");
-    assert.equal(attempts, 2);
+    expect(result).toBe("recovered-40P01");
+    expect(attempts).toBe(2);
   });
 
   it("throws the last error after exhausting maxAttempts", async () => {
     let attempts = 0;
 
-    await assert.rejects(
-      () =>
-        withDbRetry(
-          async () => {
-            attempts += 1;
-            throw createCodedError("P2034", `conflict attempt ${attempts}`);
-          },
-          { maxAttempts: 3, baseDelayMs: 1 },
-        ),
-      (error: unknown) => {
-        assert.ok(error instanceof Error);
-        assert.equal(error.message, "conflict attempt 3");
-        return true;
-      },
-    );
+    await expect(
+      withDbRetry(
+        async () => {
+          attempts += 1;
+          throw createCodedError("P2034", `conflict attempt ${attempts}`);
+        },
+        { maxAttempts: 3, baseDelayMs: 1 },
+      ),
+    ).rejects.toThrow("conflict attempt 3");
 
-    assert.equal(attempts, 3);
+    expect(attempts).toBe(3);
   });
 
   it("rethrows ConflictError immediately without retrying", async () => {
     let attempts = 0;
 
-    await assert.rejects(
-      () =>
-        withDbRetry(
-          async () => {
-            attempts += 1;
-            throw new ConflictError("Bracket already generated");
-          },
-          { maxAttempts: 3, baseDelayMs: 1 },
-        ),
-      (error: unknown) => {
-        assert.ok(error instanceof ConflictError);
-        return true;
-      },
-    );
+    await expect(
+      withDbRetry(
+        async () => {
+          attempts += 1;
+          throw new ConflictError("Bracket already generated");
+        },
+        { maxAttempts: 3, baseDelayMs: 1 },
+      ),
+    ).rejects.toBeInstanceOf(ConflictError);
 
-    assert.equal(attempts, 1);
+    expect(attempts).toBe(1);
   });
 
   it("rethrows Prisma P2002 unique constraint error immediately without retrying", async () => {
     let attempts = 0;
 
-    await assert.rejects(
-      () =>
-        withDbRetry(
-          async () => {
-            attempts += 1;
-            throw createCodedError("P2002", "Unique constraint failed");
-          },
-          { maxAttempts: 3, baseDelayMs: 1 },
-        ),
-      (error: unknown) => {
-        assert.ok(error instanceof Error);
-        assert.equal((error as { code?: string }).code, "P2002");
-        return true;
-      },
-    );
+    await expect(
+      withDbRetry(
+        async () => {
+          attempts += 1;
+          throw createCodedError("P2002", "Unique constraint failed");
+        },
+        { maxAttempts: 3, baseDelayMs: 1 },
+      ),
+    ).rejects.toMatchObject({ code: "P2002" });
 
-    assert.equal(attempts, 1);
+    expect(attempts).toBe(1);
   });
 });

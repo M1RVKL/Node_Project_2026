@@ -143,3 +143,8 @@ vite.config.ts.timestamp-*
 .vite/
 
 .vscode/
+
+coverage/
+reports/
+test-results/
+.stryker-tmp/
