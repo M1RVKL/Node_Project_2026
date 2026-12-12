@@ -3,22 +3,31 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/typescript-checker": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.12.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
-    "tsx": "^4.23.15",
     "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.1"
+    "typescript-eslint": "^8.71.1",
+    "vitest": "^5.1.2"  
   },
   "scripts": {
     "prepare": "husky",
     "lint": "eslint .",
     "build": "tsc",
     "dev": "tsc && node dist/index.js",
-    "test": "tsc && node --test \"dist/**/*.test.js\""
+    "test": "tsc && node --test \"dist/**/*.test.js\"",
+    "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "mutation": "stryker run"
   },
   "lint-staged": {
     "src/**/*.{ts,js}": [
@@ -27,9 +36,9 @@
     ]
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "fastify": "^5.12.8",
-    "zod": "^4.6.7",
     "pino": "^10.4.0",
-    "@prisma/client": "^6.19.3"
+    "zod": "^4.6.7"
   }
 }
