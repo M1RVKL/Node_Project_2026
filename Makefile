@@ -1,5 +1,4 @@
-
-.PHONY: install up down db-migrate lint format
+.PHONY: install up down db-migrate build lint format test test-unit test-integration test-e2e coverage mutation
 
 install:
 	npm install
@@ -10,15 +9,43 @@ up:
 down:
 	docker compose down
 
+db-migrate:
+	npx prisma migrate deploy
+
+build:
+	npm run build
 
 lint:
 	npm run lint
 
 format:
-	npx prettier --write "src/**/*.ts"
+	npx prettier --write "src/**/*.ts" "e2e/**/*.ts"
+
+test:
+	docker compose up -d
+	@echo "Waiting for PostgreSQL to be ready..."
+	@i=0; until docker compose exec -T postgres pg_isready -U "$${DB_USER:-postgres}" -d "$${DB_NAME:-tournament}" >/dev/null 2>&1; do \
+		i=$$((i + 1)); \
+		if [ "$$i" -ge 30 ]; then \
+			echo "PostgreSQL did not become ready in time" >&2; \
+			exit 1; \
+		fi; \
+		sleep 1; \
+	done
+	npx prisma migrate deploy
+	npm run build
+	npm run test:unit
+	npm run test:integration
+	npm run test:e2e
 
 test-unit:
 	npm run test:unit
+
+test-integration:
+	npm run test:integration
+
+test-e2e:
+	npm run test:e2e
 
 coverage:
 	npm run test:coverage

@@ -1,5 +1,4 @@
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   AppError,
@@ -16,11 +15,11 @@ describe("mapToAppError", () => {
 
     const mapped = mapToAppError(original);
 
-    assert.equal(mapped, original);
-    assert.equal(mapped.statusCode, 404);
-    assert.equal(mapped.code, "NOT_FOUND");
-    assert.equal(mapped.isOperational, true);
-    assert.deepEqual(mapped.details, { id: "p-1" });
+    expect(mapped).toBe(original);
+    expect(mapped.statusCode).toBe(404);
+    expect(mapped.code).toBe("NOT_FOUND");
+    expect(mapped.isOperational).toBe(true);
+    expect(mapped.details).toEqual({ id: "p-1" });
   });
 
   it("maps a ZodError to ValidationError with issues in details", () => {
@@ -29,15 +28,18 @@ describe("mapToAppError", () => {
       rating: z.number().int().positive(),
     });
     const parsed = schema.safeParse({ email: "invalid", rating: -5 });
-    assert.equal(parsed.success, false);
+    expect(parsed.success).toBe(false);
+    if (parsed.success) {
+      throw new Error("Expected schema.safeParse to fail");
+    }
 
     const mapped = mapToAppError(parsed.error);
 
-    assert.ok(mapped instanceof ValidationError);
-    assert.equal(mapped.statusCode, 400);
-    assert.equal(mapped.code, "VALIDATION_ERROR");
-    assert.equal(mapped.isOperational, true);
-    assert.deepEqual(mapped.details, parsed.error.issues);
+    expect(mapped).toBeInstanceOf(ValidationError);
+    expect(mapped.statusCode).toBe(400);
+    expect(mapped.code).toBe("VALIDATION_ERROR");
+    expect(mapped.isOperational).toBe(true);
+    expect(mapped.details).toEqual(parsed.error.issues);
   });
 
   it("maps a Zod-like error object with issues array to ValidationError", () => {
@@ -47,10 +49,10 @@ describe("mapToAppError", () => {
 
     const mapped = mapToAppError(zodLike);
 
-    assert.ok(mapped instanceof ValidationError);
-    assert.equal(mapped.statusCode, 400);
-    assert.equal(mapped.code, "VALIDATION_ERROR");
-    assert.deepEqual(mapped.details, zodLike.issues);
+    expect(mapped).toBeInstanceOf(ValidationError);
+    expect(mapped.statusCode).toBe(400);
+    expect(mapped.code).toBe("VALIDATION_ERROR");
+    expect(mapped.details).toEqual(zodLike.issues);
   });
 
   it("maps Prisma P2002 and PostgreSQL 23505 to ConflictError (409)", () => {
@@ -61,11 +63,11 @@ describe("mapToAppError", () => {
 
       const mapped = mapToAppError(dbError);
 
-      assert.ok(mapped instanceof ConflictError);
-      assert.equal(mapped.statusCode, 409);
-      assert.equal(mapped.code, "CONFLICT");
-      assert.equal(mapped.message, "Resource already exists");
-      assert.equal(mapped.isOperational, true);
+      expect(mapped).toBeInstanceOf(ConflictError);
+      expect(mapped.statusCode).toBe(409);
+      expect(mapped.code).toBe("CONFLICT");
+      expect(mapped.message).toBe("Resource already exists");
+      expect(mapped.isOperational).toBe(true);
     }
   });
 
@@ -76,11 +78,11 @@ describe("mapToAppError", () => {
 
     const mapped = mapToAppError(dbError);
 
-    assert.ok(mapped instanceof NotFoundError);
-    assert.equal(mapped.statusCode, 404);
-    assert.equal(mapped.code, "NOT_FOUND");
-    assert.equal(mapped.message, "Resource not found");
-    assert.equal(mapped.isOperational, true);
+    expect(mapped).toBeInstanceOf(NotFoundError);
+    expect(mapped.statusCode).toBe(404);
+    expect(mapped.code).toBe("NOT_FOUND");
+    expect(mapped.message).toBe("Resource not found");
+    expect(mapped.isOperational).toBe(true);
   });
 
   it("maps Prisma P2003 and PostgreSQL 23503 to ConflictError (409)", () => {
@@ -89,11 +91,11 @@ describe("mapToAppError", () => {
 
       const mapped = mapToAppError(dbError);
 
-      assert.ok(mapped instanceof ConflictError);
-      assert.equal(mapped.statusCode, 409);
-      assert.equal(mapped.code, "CONFLICT");
-      assert.equal(mapped.message, "Foreign key constraint failed");
-      assert.equal(mapped.isOperational, true);
+      expect(mapped).toBeInstanceOf(ConflictError);
+      expect(mapped.statusCode).toBe(409);
+      expect(mapped.code).toBe("CONFLICT");
+      expect(mapped.message).toBe("Foreign key constraint failed");
+      expect(mapped.isOperational).toBe(true);
     }
   });
 
@@ -109,11 +111,11 @@ describe("mapToAppError", () => {
 
       const mapped = mapToAppError(dbError);
 
-      assert.ok(mapped instanceof DatabaseUnavailableError);
-      assert.equal(mapped.statusCode, 503);
-      assert.equal(mapped.code, "DATABASE_UNAVAILABLE");
-      assert.equal(mapped.message, "Database is temporarily unavailable");
-      assert.equal(mapped.isOperational, true);
+      expect(mapped).toBeInstanceOf(DatabaseUnavailableError);
+      expect(mapped.statusCode).toBe(503);
+      expect(mapped.code).toBe("DATABASE_UNAVAILABLE");
+      expect(mapped.message).toBe("Database is temporarily unavailable");
+      expect(mapped.isOperational).toBe(true);
     }
   });
 
@@ -131,12 +133,12 @@ describe("mapToAppError", () => {
 
     const mappedInvalidJson = mapToAppError(invalidJsonError);
 
-    assert.ok(mappedInvalidJson instanceof ValidationError);
-    assert.equal(mappedInvalidJson.statusCode, 400);
-    assert.equal(mappedInvalidJson.code, "VALIDATION_ERROR");
-    assert.equal(mappedInvalidJson.message, invalidJsonError.message);
-    assert.equal(mappedInvalidJson.isOperational, true);
-    assert.equal(mappedInvalidJson.details, undefined);
+    expect(mappedInvalidJson).toBeInstanceOf(ValidationError);
+    expect(mappedInvalidJson.statusCode).toBe(400);
+    expect(mappedInvalidJson.code).toBe("VALIDATION_ERROR");
+    expect(mappedInvalidJson.message).toBe(invalidJsonError.message);
+    expect(mappedInvalidJson.isOperational).toBe(true);
+    expect(mappedInvalidJson.details).toBeUndefined();
 
     const unsupportedMediaError = Object.assign(
       new Error("Unsupported Media Type: text/plain"),
@@ -149,11 +151,11 @@ describe("mapToAppError", () => {
 
     const mappedMedia = mapToAppError(unsupportedMediaError);
 
-    assert.ok(mappedMedia instanceof ValidationError);
-    assert.equal(mappedMedia.statusCode, 400);
-    assert.equal(mappedMedia.code, "VALIDATION_ERROR");
-    assert.equal(mappedMedia.message, unsupportedMediaError.message);
-    assert.equal(mappedMedia.isOperational, true);
+    expect(mappedMedia).toBeInstanceOf(ValidationError);
+    expect(mappedMedia.statusCode).toBe(400);
+    expect(mappedMedia.code).toBe("VALIDATION_ERROR");
+    expect(mappedMedia.message).toBe(unsupportedMediaError.message);
+    expect(mappedMedia.isOperational).toBe(true);
   });
 
   it("maps FastifyError with validation array to ValidationError with details", () => {
@@ -172,10 +174,10 @@ describe("mapToAppError", () => {
 
     const mapped = mapToAppError(fastifyValidationError);
 
-    assert.ok(mapped instanceof ValidationError);
-    assert.equal(mapped.statusCode, 400);
-    assert.equal(mapped.code, "VALIDATION_ERROR");
-    assert.deepEqual(mapped.details, validationIssues);
+    expect(mapped).toBeInstanceOf(ValidationError);
+    expect(mapped.statusCode).toBe(400);
+    expect(mapped.code).toBe("VALIDATION_ERROR");
+    expect(mapped.details).toEqual(validationIssues);
   });
 
   it("maps server FastifyError (statusCode >= 500) to non-operational 500 AppError", () => {
@@ -190,12 +192,12 @@ describe("mapToAppError", () => {
 
     const mapped = mapToAppError(serverFastifyError);
 
-    assert.ok(mapped instanceof AppError);
-    assert.equal(mapped instanceof ValidationError, false);
-    assert.equal(mapped.statusCode, 500);
-    assert.equal(mapped.code, "INTERNAL_ERROR");
-    assert.equal(mapped.message, "Internal server error");
-    assert.equal(mapped.isOperational, false);
+    expect(mapped).toBeInstanceOf(AppError);
+    expect(mapped).not.toBeInstanceOf(ValidationError);
+    expect(mapped.statusCode).toBe(500);
+    expect(mapped.code).toBe("INTERNAL_ERROR");
+    expect(mapped.message).toBe("Internal server error");
+    expect(mapped.isOperational).toBe(false);
   });
 
   it("maps unknown Error and non-Error values to non-operational 500 AppError without leaking internals", () => {
@@ -209,12 +211,12 @@ describe("mapToAppError", () => {
     for (const input of unknownInputs) {
       const mapped = mapToAppError(input);
 
-      assert.ok(mapped instanceof AppError);
-      assert.equal(mapped.statusCode, 500);
-      assert.equal(mapped.code, "INTERNAL_ERROR");
-      assert.equal(mapped.message, "Internal server error");
-      assert.equal(mapped.isOperational, false);
-      assert.equal(mapped.details, undefined);
+      expect(mapped).toBeInstanceOf(AppError);
+      expect(mapped.statusCode).toBe(500);
+      expect(mapped.code).toBe("INTERNAL_ERROR");
+      expect(mapped.message).toBe("Internal server error");
+      expect(mapped.isOperational).toBe(false);
+      expect(mapped.details).toBeUndefined();
     }
   });
 });

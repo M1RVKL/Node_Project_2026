@@ -146,4 +146,5 @@ vite.config.ts.timestamp-*
 
 coverage/
 reports/
+test-results/
 .stryker-tmp/

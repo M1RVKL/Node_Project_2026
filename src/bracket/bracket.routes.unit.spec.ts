@@ -1,5 +1,4 @@
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+import { describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { createEmptyInMemoryStore, SEED_IDS } from "../shared/inMemoryStore.js";
 
@@ -21,7 +20,7 @@ describe("Bracket routes (memory mode)", () => {
       url: `/tournaments/${SEED_IDS.tournaments.pending}/bracket`,
     });
 
-    assert.equal(createResponse.statusCode, 201);
+    expect(createResponse.statusCode).toBe(201);
     const created = createResponse.json() as {
       tournamentId: string;
       status: string;
@@ -35,14 +34,14 @@ describe("Bracket routes (memory mode)", () => {
       }>;
     };
 
-    assert.equal(created.tournamentId, SEED_IDS.tournaments.pending);
-    assert.equal(created.status, "in_progress");
-    assert.equal(created.matches.length, 2);
+    expect(created.tournamentId).toBe(SEED_IDS.tournaments.pending);
+    expect(created.status).toBe("in_progress");
+    expect(created.matches).toHaveLength(2);
     for (const match of created.matches) {
-      assert.equal(match.tournamentId, SEED_IDS.tournaments.pending);
-      assert.equal(match.round, 1);
-      assert.equal(match.status, "pending");
-      assert.notEqual(match.player1Id, match.player2Id);
+      expect(match.tournamentId).toBe(SEED_IDS.tournaments.pending);
+      expect(match.round).toBe(1);
+      expect(match.status).toBe("pending");
+      expect(match.player1Id).not.toBe(match.player2Id);
     }
 
     const duplicateResponse = await app.inject({
@@ -53,11 +52,11 @@ describe("Bracket routes (memory mode)", () => {
       },
     });
 
-    assert.equal(duplicateResponse.statusCode, 409);
+    expect(duplicateResponse.statusCode).toBe(409);
     const errorBody = duplicateResponse.json() as ErrorResponseBody;
-    assert.equal(errorBody.error.code, "CONFLICT");
-    assert.equal(errorBody.error.businessProcessId, "bp-duplicate-bracket");
-    assert.equal(errorBody.error.details, null);
+    expect(errorBody.error.code).toBe("CONFLICT");
+    expect(errorBody.error.businessProcessId).toBe("bp-duplicate-bracket");
+    expect(errorBody.error.details).toBeNull();
   });
 
   it("POST /tournaments/:id/bracket returns 400 VALIDATION_ERROR when player count is odd or less than 2", async () => {
@@ -119,11 +118,11 @@ describe("Bracket routes (memory mode)", () => {
         "x-request-id": "bp-odd-players",
       },
     });
-    assert.equal(oddResponse.statusCode, 400);
+    expect(oddResponse.statusCode).toBe(400);
     const oddError = oddResponse.json() as ErrorResponseBody;
-    assert.equal(oddError.error.code, "VALIDATION_ERROR");
-    assert.equal(oddError.error.businessProcessId, "bp-odd-players");
-    assert.deepEqual(oddError.error.details, { registeredPlayers: 3 });
+    expect(oddError.error.code).toBe("VALIDATION_ERROR");
+    expect(oddError.error.businessProcessId).toBe("bp-odd-players");
+    expect(oddError.error.details).toEqual({ registeredPlayers: 3 });
 
     const singleResponse = await app.inject({
       method: "POST",
@@ -132,11 +131,11 @@ describe("Bracket routes (memory mode)", () => {
         "x-request-id": "bp-single-player",
       },
     });
-    assert.equal(singleResponse.statusCode, 400);
+    expect(singleResponse.statusCode).toBe(400);
     const singleError = singleResponse.json() as ErrorResponseBody;
-    assert.equal(singleError.error.code, "VALIDATION_ERROR");
-    assert.equal(singleError.error.businessProcessId, "bp-single-player");
-    assert.deepEqual(singleError.error.details, { registeredPlayers: 1 });
+    expect(singleError.error.code).toBe("VALIDATION_ERROR");
+    expect(singleError.error.businessProcessId).toBe("bp-single-player");
+    expect(singleError.error.details).toEqual({ registeredPlayers: 1 });
   });
 
   it("POST /tournaments/:id/bracket returns 404 NOT_FOUND for non-existent tournament", async () => {
@@ -150,11 +149,11 @@ describe("Bracket routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 404);
+    expect(response.statusCode).toBe(404);
     const body = response.json() as ErrorResponseBody;
-    assert.equal(body.error.code, "NOT_FOUND");
-    assert.equal(body.error.businessProcessId, "bp-missing-tournament-post");
-    assert.equal(body.error.details, null);
+    expect(body.error.code).toBe("NOT_FOUND");
+    expect(body.error.businessProcessId).toBe("bp-missing-tournament-post");
+    expect(body.error.details).toBeNull();
   });
 
   it("GET /tournaments/:id/bracket returns 200 with matches sorted by round and populated player details", async () => {
@@ -165,7 +164,7 @@ describe("Bracket routes (memory mode)", () => {
       url: `/tournaments/${SEED_IDS.tournaments.completed}/bracket`,
     });
 
-    assert.equal(response.statusCode, 200);
+    expect(response.statusCode).toBe(200);
     const body = response.json() as {
       tournamentId: string;
       title: string;
@@ -179,18 +178,15 @@ describe("Bracket routes (memory mode)", () => {
       }>;
     };
 
-    assert.equal(body.tournamentId, SEED_IDS.tournaments.completed);
-    assert.equal(body.title, "Autumn Cup 2026");
-    assert.equal(body.status, "completed");
-    assert.equal(body.matches.length, 3);
-    assert.deepEqual(
-      body.matches.map((m) => m.round),
-      [1, 1, 2],
-    );
-    assert.equal(body.matches[0].player1.email, "alice@example.com");
-    assert.equal(body.matches[0].player2.email, "bob@example.com");
-    assert.equal(body.matches[2].player1.name, "Alice");
-    assert.equal(body.matches[2].player2.name, "Charlie");
+    expect(body.tournamentId).toBe(SEED_IDS.tournaments.completed);
+    expect(body.title).toBe("Autumn Cup 2026");
+    expect(body.status).toBe("completed");
+    expect(body.matches).toHaveLength(3);
+    expect(body.matches.map((m) => m.round)).toEqual([1, 1, 2]);
+    expect(body.matches[0].player1.email).toBe("alice@example.com");
+    expect(body.matches[0].player2.email).toBe("bob@example.com");
+    expect(body.matches[2].player1.name).toBe("Alice");
+    expect(body.matches[2].player2.name).toBe("Charlie");
   });
 
   it("GET /tournaments/:id/bracket returns 404 NOT_FOUND for non-existent tournament", async () => {
@@ -204,10 +200,10 @@ describe("Bracket routes (memory mode)", () => {
       },
     });
 
-    assert.equal(response.statusCode, 404);
+    expect(response.statusCode).toBe(404);
     const body = response.json() as ErrorResponseBody;
-    assert.equal(body.error.code, "NOT_FOUND");
-    assert.equal(body.error.businessProcessId, "bp-missing-tournament-get");
-    assert.equal(body.error.details, null);
+    expect(body.error.code).toBe("NOT_FOUND");
+    expect(body.error.businessProcessId).toBe("bp-missing-tournament-get");
+    expect(body.error.details).toBeNull();
   });
 });

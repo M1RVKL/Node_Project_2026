@@ -1,6 +1,5 @@
-import { afterEach, describe, it } from "node:test";
-import assert from "node:assert/strict";
 import Fastify from "fastify";
+import { afterEach, describe, expect, it } from "vitest";
 import { registerContextHook } from "../contextHook.js";
 import { NotFoundError } from "../errors/AppError.js";
 import { logger } from "../logger.js";
@@ -42,8 +41,8 @@ describe("registerGlobalErrorHandler", () => {
       },
     });
 
-    assert.equal(response.statusCode, 404);
-    assert.deepEqual(response.json(), {
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
       error: {
         code: "NOT_FOUND",
         message: "Tournament not found",
@@ -51,14 +50,13 @@ describe("registerGlobalErrorHandler", () => {
         details: { tournamentId: "t-42" },
       },
     });
-    assert.equal(warnings.length, 1);
-    assert.equal(errors.length, 0);
-    assert.equal(
-      (warnings[0].obj as Record<string, unknown>).businessProcessId,
+    expect(warnings).toHaveLength(1);
+    expect(errors).toHaveLength(0);
+    expect((warnings[0].obj as Record<string, unknown>).businessProcessId).toBe(
       "ctx-bp-999",
     );
-    assert.ok(
-      (warnings[0].obj as Record<string, unknown>).err instanceof NotFoundError,
+    expect((warnings[0].obj as Record<string, unknown>).err).toBeInstanceOf(
+      NotFoundError,
     );
   });
 
@@ -83,8 +81,8 @@ describe("registerGlobalErrorHandler", () => {
       },
     });
 
-    assert.equal(response.statusCode, 404);
-    assert.deepEqual(response.json(), {
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
       error: {
         code: "NOT_FOUND",
         message: "User not found",
@@ -92,9 +90,8 @@ describe("registerGlobalErrorHandler", () => {
         details: null,
       },
     });
-    assert.equal(warnings.length, 1);
-    assert.equal(
-      (warnings[0].obj as Record<string, unknown>).businessProcessId,
+    expect(warnings).toHaveLength(1);
+    expect((warnings[0].obj as Record<string, unknown>).businessProcessId).toBe(
       "bp-123",
     );
   });
@@ -130,18 +127,19 @@ describe("registerGlobalErrorHandler", () => {
       };
     };
 
-    assert.equal(response.statusCode, 500);
-    assert.equal(body.error.code, "INTERNAL_ERROR");
-    assert.equal(body.error.message, "Internal server error");
-    assert.equal(typeof body.error.businessProcessId, "string");
-    assert.ok(body.error.businessProcessId.length > 0);
-    assert.equal(body.error.details, null);
-    assert.equal(errors.length, 1);
-    assert.equal(warnings.length, 0);
-    assert.equal(
-      (errors[0].obj as Record<string, unknown>).businessProcessId,
+    expect(response.statusCode).toBe(500);
+    expect(body.error.code).toBe("INTERNAL_ERROR");
+    expect(body.error.message).toBe("Internal server error");
+    expect(typeof body.error.businessProcessId).toBe("string");
+    expect(body.error.businessProcessId.length).toBeGreaterThan(0);
+    expect(body.error.details).toBeNull();
+    expect(errors).toHaveLength(1);
+    expect(warnings).toHaveLength(0);
+    expect((errors[0].obj as Record<string, unknown>).businessProcessId).toBe(
       body.error.businessProcessId,
     );
-    assert.ok((errors[0].obj as Record<string, unknown>).err instanceof Error);
+    expect((errors[0].obj as Record<string, unknown>).err).toBeInstanceOf(
+      Error,
+    );
   });
 });
