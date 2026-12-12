@@ -19,6 +19,7 @@ const TOURNAMENT_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const OTHER_USER_ID = "33333333-3333-4333-8333-333333333333";
 const REGISTRATION_ID = "44444444-4444-4444-8444-444444444444";
+const SECOND_REGISTRATION_ID = "55555555-5555-4555-8555-555555555555";
 const NOW = new Date("2026-12-12T12:00:00.000Z");
 
 function makeTournament(overrides: Partial<Tournament> = {}): Tournament {
@@ -68,6 +69,25 @@ function runWithUser<T>(
   fn: () => Promise<T>,
 ): Promise<T> {
   return requestContext.run({ businessProcessId: "bp-unit-test", userId }, fn);
+}
+
+async function expectAppError(
+  promise: Promise<unknown>,
+  errorClass: new (...args: never[]) => AppError,
+  expected: {
+    message: string;
+    statusCode?: number;
+    code?: string;
+    details?: unknown;
+  },
+): Promise<void> {
+  try {
+    await promise;
+    expect.unreachable("Expected promise to reject");
+  } catch (error) {
+    expect(error).toBeInstanceOf(errorClass);
+    expect(error).toMatchObject(expected);
+  }
 }
 
 describe("TournamentService", () => {
@@ -121,27 +141,40 @@ describe("TournamentService", () => {
       expect(result).toEqual(details);
     });
 
-    it("throws NotFoundError when tournament does not exist", async () => {
+    it("throws NotFoundError with details when tournament does not exist", async () => {
       repo.findById.mockResolvedValue(null);
 
-      await expect(service.getTournamentById(TOURNAMENT_ID)).rejects.toThrow(
+      await expectAppError(
+        service.getTournamentById(TOURNAMENT_ID),
         NotFoundError,
+        {
+          message: "Tournament not found",
+          details: { tournamentId: TOURNAMENT_ID },
+        },
       );
     });
   });
 
   describe("registerPlayer", () => {
-    it("throws AppError when request context is missing", async () => {
-      await expect(service.registerPlayer(TOURNAMENT_ID)).rejects.toThrow(
-        AppError,
-      );
+    it("throws UNAUTHORIZED AppError when request context is missing", async () => {
+      await expectAppError(service.registerPlayer(TOURNAMENT_ID), AppError, {
+        message: "Missing x-user-id header",
+        statusCode: 401,
+        code: "UNAUTHORIZED",
+      });
       expect(repo.registerPlayer).not.toHaveBeenCalled();
     });
 
-    it("throws AppError when userId is missing in context", async () => {
-      await expect(
+    it("throws UNAUTHORIZED AppError when userId is missing in context", async () => {
+      await expectAppError(
         runWithUser(undefined, () => service.registerPlayer(TOURNAMENT_ID)),
-      ).rejects.toThrow(AppError);
+        AppError,
+        {
+          message: "Missing x-user-id header",
+          statusCode: 401,
+          code: "UNAUTHORIZED",
+        },
+      );
       expect(repo.registerPlayer).not.toHaveBeenCalled();
     });
 
@@ -154,7 +187,7 @@ describe("TournamentService", () => {
       expect(repo.registerPlayer).not.toHaveBeenCalled();
     });
 
-    it("throws NotFoundError when tournament is missing during validation", async () => {
+    it("throws NotFoundError with tournamentId when tournament is missing during validation", async () => {
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
           validate(null);
@@ -162,9 +195,14 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-      ).rejects.toThrow(NotFoundError);
+        NotFoundError,
+        {
+          message: "Tournament not found",
+          details: { tournamentId: TOURNAMENT_ID },
+        },
+      );
     });
 
     it("throws ConflictError when tournament status is not pending", async () => {
@@ -176,14 +214,22 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-      ).rejects.toThrow(ConflictError);
+        ConflictError,
+        {
+          message: "Registration is closed for this tournament",
+        },
+      );
     });
 
-    it("throws ConflictError when user is already registered", async () => {
+    it("throws ConflictError when user is already registered among multiple players", async () => {
       const details = makeDetails({
-        registrations: [makeRegistration({ userId: USER_ID })],
+        currentPlayers: 2,
+        registrations: [
+          makeRegistration({ userId: OTHER_USER_ID }),
+          makeRegistration({ id: SECOND_REGISTRATION_ID, userId: USER_ID }),
+        ],
       });
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
@@ -192,13 +238,17 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-      ).rejects.toThrow(ConflictError);
+        ConflictError,
+        {
+          message: "User is already registered for this tournament",
+        },
+      );
     });
 
-    it("throws ConflictError when tournament is full", async () => {
-      const details = makeDetails({ currentPlayers: 5, maxPlayers: 4 });
+    it("throws ConflictError when currentPlayers equals maxPlayers (exact capacity boundary)", async () => {
+      const details = makeDetails({ currentPlayers: 4, maxPlayers: 4 });
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
           validate(details);
@@ -206,13 +256,17 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-      ).rejects.toThrow(ConflictError);
+        ConflictError,
+        {
+          message: "Tournament has reached maximum capacity",
+        },
+      );
     });
 
-    it("registers player when all domain rules pass", async () => {
-      const details = makeDetails({ currentPlayers: 1, maxPlayers: 4 });
+    it("registers player on the last available slot (maxPlayers - 1)", async () => {
+      const details = makeDetails({ currentPlayers: 3, maxPlayers: 4 });
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
           validate(details);
@@ -230,14 +284,20 @@ describe("TournamentService", () => {
   });
 
   describe("cancelRegistration", () => {
-    it("throws AppError when userId is missing", async () => {
-      await expect(
+    it("throws UNAUTHORIZED AppError when userId is missing", async () => {
+      await expectAppError(
         runWithUser(undefined, () => service.cancelRegistration(TOURNAMENT_ID)),
-      ).rejects.toThrow(AppError);
+        AppError,
+        {
+          message: "Missing x-user-id header",
+          statusCode: 401,
+          code: "UNAUTHORIZED",
+        },
+      );
       expect(repo.cancelRegistration).not.toHaveBeenCalled();
     });
 
-    it("throws NotFoundError when tournament does not exist", async () => {
+    it("throws NotFoundError with tournamentId when tournament does not exist", async () => {
       repo.cancelRegistration.mockImplementation(
         async (tournamentId, userId, validate) => {
           expect(tournamentId).toBe(TOURNAMENT_ID);
@@ -246,9 +306,14 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
-      ).rejects.toThrow(NotFoundError);
+        NotFoundError,
+        {
+          message: "Tournament not found",
+          details: { tournamentId: TOURNAMENT_ID },
+        },
+      );
     });
 
     it("throws ConflictError when tournament is not pending", async () => {
@@ -261,12 +326,16 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
-      ).rejects.toThrow(ConflictError);
+        ConflictError,
+        {
+          message: "Cannot cancel registration when tournament is not pending",
+        },
+      );
     });
 
-    it("throws NotFoundError when user is not registered", async () => {
+    it("throws NotFoundError with details when user is not registered", async () => {
       const details = makeDetails({
         registrations: [makeRegistration({ userId: OTHER_USER_ID })],
       });
@@ -278,14 +347,23 @@ describe("TournamentService", () => {
         },
       );
 
-      await expect(
+      await expectAppError(
         runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
-      ).rejects.toThrow(NotFoundError);
+        NotFoundError,
+        {
+          message: "Registration not found",
+          details: { tournamentId: TOURNAMENT_ID, userId: USER_ID },
+        },
+      );
     });
 
-    it("cancels registration when all domain rules pass", async () => {
+    it("cancels registration when multiple players are registered", async () => {
       const details = makeDetails({
-        registrations: [makeRegistration({ userId: USER_ID })],
+        currentPlayers: 2,
+        registrations: [
+          makeRegistration({ userId: OTHER_USER_ID }),
+          makeRegistration({ id: SECOND_REGISTRATION_ID, userId: USER_ID }),
+        ],
       });
       repo.cancelRegistration.mockImplementation(
         async (tournamentId, userId, validate) => {

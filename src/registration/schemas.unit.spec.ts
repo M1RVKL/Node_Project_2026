@@ -92,9 +92,16 @@ describe("registration schemas", () => {
   });
 
   describe("userIdSchema", () => {
-    it("validates UUID header value", () => {
+    it("validates UUID header value and returns descriptive error message", () => {
       expect(userIdSchema.parse(VALID_UUID)).toBe(VALID_UUID);
-      expect(userIdSchema.safeParse("bad-id").success).toBe(false);
+
+      const invalid = userIdSchema.safeParse("bad-id");
+      expect(invalid.success).toBe(false);
+      if (!invalid.success) {
+        expect(invalid.error.issues[0]?.message).toBe(
+          "x-user-id header must be a valid UUID",
+        );
+      }
     });
   });
 });
