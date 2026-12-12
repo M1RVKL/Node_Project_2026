@@ -27,7 +27,7 @@ interface ErrorResponse {
   error: {
     code: string;
     message: string;
-    businessProcessId: string;
+    businessProcessId: string; 
     details: unknown;
   };
 }
