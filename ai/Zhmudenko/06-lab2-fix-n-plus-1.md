@@ -1,0 +1,1 @@
+За оновленим критерієм у `@standards/users-bracket-spec.md` (розділ 8) прибери N+1 цикл `for (const match of matches) { await tx.match.create(...) }` у `@src/bracket/prismaBracket.repository.ts`. Заміни його на один пакетний запит `tx.match.createManyAndReturn` (із тим самим `select`). Не змінюй решту файлів і не запускай команди сам.

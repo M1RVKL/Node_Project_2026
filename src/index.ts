@@ -1,77 +1,35 @@
-
-import { randomUUID } from "node:crypto";
-import Fastify from "fastify";
-import { Prisma } from "@prisma/client";
-import { checkDatabaseConnection, disconnectDatabase } from "./db.js";
-import { requestContext } from "./request-context.js";
-import matchRoutes from "./match/routes.js";
+import { buildApp, type StorageMode } from "./app.js";
+import { checkDatabaseConnection, prisma } from "./db.js";
+import { logger } from "./shared/logger.js";
 
 async function main(): Promise<void> {
-  await checkDatabaseConnection();
+  const rawStorageMode = process.env.STORAGE_MODE;
+  const storageMode: StorageMode =
+    rawStorageMode === "prisma" || rawStorageMode === "postgres"
+      ? "prisma"
+      : "memory";
 
-  const app = Fastify({
-    logger: true,
-    genReqId: (request) => {
-      const id = request.headers["x-business-process-id"];
+  if (storageMode === "prisma") {
+    await checkDatabaseConnection();
+  }
 
-      return typeof id === "string" && id.trim()
-        ? id
-        : randomUUID();
-    },
+  const app = buildApp({
+    storageMode,
+    ...(storageMode === "prisma" ? { prisma } : {}),
   });
 
-app.addHook("onRequest", async (request) => {
-  requestContext.enterWith({
-    businessProcessId: request.id,
-  });
-
-  request.log.info(
-    { businessProcessId: request.id },
-    "Request received",
-  );
-});
-
-  app.setErrorHandler((error, request, reply) => {
-    request.log.error(
-      { err: error, businessProcessId: request.id },
-      "Request failed",
-    );
-
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2002") {
-        return reply.code(409).send({ error: "Resource already exists" });
-      }
-
-      if (error.code === "P2003") {
-        return reply.code(400).send({ error: "Related resource not found" });
-      }
-
-      if (error.code === "P2025") {
-        return reply.code(404).send({ error: "Resource not found" });
-      }
-    }
-
-    return reply.code(500).send({
-      error: "Internal server error",
-      businessProcessId: request.id,
+  if (storageMode === "prisma") {
+    app.addHook("onClose", async () => {
+      await prisma.$disconnect();
     });
-  });
+  }
 
-  await app.register(matchRoutes);
-
-  app.addHook("onClose", async () => {
-  await disconnectDatabase();
-});
-
-  await app.listen({ port: 3000, host: "0.0.0.0" });
-
-  app.log.info(
-    { businessProcessId: "startup" },
-    "Application started on port 3000",
-  );
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen({ port, host: "0.0.0.0" });
+  logger.info({ port, storageMode }, "Server started");
 }
 
 main().catch((error: unknown) => {
-  console.error("Application startup failed:", error);
+  logger.error({ err: error }, "Application startup failed");
   process.exitCode = 1;
 });
