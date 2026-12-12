@@ -57,9 +57,12 @@ describe("BracketService", () => {
       const service = new BracketService(repo);
       repo.findTournamentById.mockResolvedValue(null);
 
-      await expect(service.generateBracket("tournament-1")).rejects.toThrow(
-        NotFoundError,
-      );
+      const error = await service
+        .generateBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect((error as NotFoundError).message).toBe("Tournament not found");
       expect(repo.countMatchesByTournamentId).not.toHaveBeenCalled();
     });
 
@@ -71,8 +74,13 @@ describe("BracketService", () => {
       );
       repo.countMatchesByTournamentId.mockResolvedValue(0);
 
-      await expect(service.generateBracket("tournament-1")).rejects.toThrow(
-        ConflictError,
+      const error = await service
+        .generateBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(ConflictError);
+      expect((error as ConflictError).message).toBe(
+        "Bracket already generated or tournament is not in pending status",
       );
       expect(repo.findRegistrationsByTournamentId).not.toHaveBeenCalled();
     });
@@ -85,10 +93,35 @@ describe("BracketService", () => {
       );
       repo.countMatchesByTournamentId.mockResolvedValue(1);
 
-      await expect(service.generateBracket("tournament-1")).rejects.toThrow(
-        ConflictError,
+      const error = await service
+        .generateBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(ConflictError);
+      expect((error as ConflictError).message).toBe(
+        "Bracket already generated or tournament is not in pending status",
       );
       expect(repo.findRegistrationsByTournamentId).not.toHaveBeenCalled();
+    });
+
+    it("throws ValidationError when 0 players are registered", async () => {
+      const repo = createMockBracketRepository();
+      const service = new BracketService(repo);
+      repo.findTournamentById.mockResolvedValue(
+        makeTournament({ currentPlayers: 0 }),
+      );
+      repo.countMatchesByTournamentId.mockResolvedValue(0);
+      repo.findRegistrationsByTournamentId.mockResolvedValue([]);
+
+      const error = await service
+        .generateBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).message).toBe(
+        "Tournament must have an even number of at least 2 registered players",
+      );
+      expect(repo.createBracketAndStartTournament).not.toHaveBeenCalled();
     });
 
     it("throws ValidationError when fewer than 2 players are registered", async () => {
@@ -100,8 +133,13 @@ describe("BracketService", () => {
         makeRegistration("user-1", 1),
       ]);
 
-      await expect(service.generateBracket("tournament-1")).rejects.toThrow(
-        ValidationError,
+      const error = await service
+        .generateBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).message).toBe(
+        "Tournament must have an even number of at least 2 registered players",
       );
       expect(repo.createBracketAndStartTournament).not.toHaveBeenCalled();
     });
@@ -117,10 +155,65 @@ describe("BracketService", () => {
         makeRegistration("user-3", 3),
       ]);
 
-      await expect(service.generateBracket("tournament-1")).rejects.toThrow(
-        ValidationError,
+      const error = await service
+        .generateBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).message).toBe(
+        "Tournament must have an even number of at least 2 registered players",
       );
       expect(repo.createBracketAndStartTournament).not.toHaveBeenCalled();
+    });
+
+    it("generates a single round 1 match when exactly 2 players are registered", async () => {
+      const repo = createMockBracketRepository();
+      const service = new BracketService(repo);
+      const registrations = [
+        makeRegistration("user-1", 1),
+        makeRegistration("user-2", 2),
+      ];
+      const createdMatches: MatchRecord[] = [
+        {
+          id: "match-1",
+          tournamentId: "tournament-1",
+          player1Id: "user-1",
+          player2Id: "user-2",
+          scorePlayer1: null,
+          scorePlayer2: null,
+          status: "pending",
+          round: 1,
+        },
+      ];
+
+      repo.findTournamentById.mockResolvedValue(
+        makeTournament({ currentPlayers: 2 }),
+      );
+      repo.countMatchesByTournamentId.mockResolvedValue(0);
+      repo.findRegistrationsByTournamentId.mockResolvedValue(registrations);
+      repo.createBracketAndStartTournament.mockResolvedValue(createdMatches);
+
+      const result = await service.generateBracket("tournament-1");
+
+      expect(repo.createBracketAndStartTournament).toHaveBeenCalledTimes(1);
+      expect(repo.createBracketAndStartTournament).toHaveBeenCalledWith(
+        "tournament-1",
+        [
+          {
+            tournamentId: "tournament-1",
+            player1Id: "user-1",
+            player2Id: "user-2",
+            round: 1,
+            status: "pending",
+          },
+        ],
+      );
+      expect(result).toEqual({
+        tournamentId: "tournament-1",
+        status: "in_progress",
+        matches: createdMatches,
+      });
+      expect(result.matches).toHaveLength(1);
     });
 
     it("generates round 1 matches and starts tournament for an even number of players (>= 2)", async () => {
@@ -195,9 +288,12 @@ describe("BracketService", () => {
       const service = new BracketService(repo);
       repo.findBracketViewByTournamentId.mockResolvedValue(null);
 
-      await expect(service.getBracket("tournament-1")).rejects.toThrow(
-        NotFoundError,
-      );
+      const error = await service
+        .getBracket("tournament-1")
+        .catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect((error as NotFoundError).message).toBe("Tournament not found");
     });
 
     it("returns BracketView when tournament exists", async () => {
