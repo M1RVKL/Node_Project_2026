@@ -21,6 +21,7 @@
   },
   "scripts": {
     "prepare": "husky",
+    "format:check": "prettier --check \"src/**/*.ts\" \"e2e/**/*.ts\"",
     "lint": "eslint .",
     "build": "tsc",
     "dev": "tsc && node dist/index.js",
