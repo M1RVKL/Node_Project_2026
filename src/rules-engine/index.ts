@@ -8,9 +8,7 @@ export type ScoreValidationResult = {
   error?: string;
 };
 
-export function validateSetScore(
-  set: SetScore,
-): ScoreValidationResult {
+export function validateSetScore(set: SetScore): ScoreValidationResult {
   if (
     !Number.isInteger(set.player1) ||
     !Number.isInteger(set.player2) ||
@@ -43,9 +41,7 @@ export function validateSetScore(
   return { valid: true };
 }
 
-export function validateMatchScore(
-  sets: SetScore[],
-): ScoreValidationResult {
+export function validateMatchScore(sets: SetScore[]): ScoreValidationResult {
   if (!Array.isArray(sets) || sets.length === 0) {
     return {
       valid: false,
