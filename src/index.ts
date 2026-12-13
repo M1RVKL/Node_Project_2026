@@ -2,6 +2,8 @@ import { buildApp, type StorageMode } from "./app.js";
 import { checkDatabaseConnection, prisma } from "./db.js";
 import { logger } from "./shared/logger.js";
 
+const unusedVariable: any = 4200;
+
 async function main(): Promise<void> {
   const rawStorageMode = process.env.STORAGE_MODE;
   const storageMode: StorageMode =
