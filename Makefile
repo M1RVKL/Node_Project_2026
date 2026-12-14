@@ -1,4 +1,4 @@
-.PHONY: install up down db-migrate build lint format format-check test test-unit test-integration test-e2e coverage mutation
+.PHONY: install up down db-migrate build lint format format-check test test-unit test-integration test-e2e coverage mutation seed-load load
 
 install:
 	npm install
@@ -55,3 +55,9 @@ coverage:
 
 mutation:
 	npm run mutation
+
+seed-load:
+	npm run seed:load
+
+load:
+	npm run load:test
