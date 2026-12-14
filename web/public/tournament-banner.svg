@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Tournament Arena 2026 Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#1e3a5f" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#facc15" />
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" fill="url(#bg)" />
+  <g stroke="#334155" stroke-width="2" opacity="0.45">
+    <line x1="0" y1="360" x2="360" y2="0" />
+    <line x1="240" y1="360" x2="600" y2="0" />
+    <line x1="480" y1="360" x2="840" y2="0" />
+    <line x1="720" y1="360" x2="1080" y2="0" />
+    <line x1="960" y1="360" x2="1280" y2="40" />
+  </g>
+  <g fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round">
+    <path d="M90 95 H410 V265 H90" />
+    <path d="M410 180 H740" />
+    <path d="M740 130 V230" />
+    <path d="M740 180 H1160" stroke="url(#accent)" stroke-width="5" />
+  </g>
+  <polygon points="980,108 1052,180 980,252 908,180" fill="#1e293b" stroke="#facc15" stroke-width="6" />
+  <polygon points="980,136 1024,180 980,224 936,180" fill="#2563eb" opacity="0.85" />
+  <text x="110" y="168" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="700">TOURNAMENT ARENA 2026</text>
+  <text x="110" y="210" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="20">LIVE BRACKETS • REAL-TIME REGISTRATION • FASTIFY + POSTGRESQL</text>
+</svg>

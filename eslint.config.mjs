@@ -12,6 +12,7 @@ export default [
       ".stryker-tmp/**",
       "vitest*.config.ts",
       "stryker.config.mjs",
+      "web/**",
     ],
   },
   pluginJs.configs.recommended,
