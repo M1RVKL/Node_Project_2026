@@ -3,7 +3,11 @@ import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
-if (existsSync(".env")) {
+if (
+  process.env.NODE_ENV !== "test" &&
+  !process.env.DATABASE_URL &&
+  existsSync(".env")
+) {
   process.loadEnvFile(".env");
 }
 
