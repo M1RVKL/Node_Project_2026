@@ -44,6 +44,27 @@
 
 ---
 
+## Частина C. Профайлінг, `EXPLAIN ANALYZE` та замір «Після» (Вирправлення)
+
+### 1. Точний розрахунок `p95` (`scripts/load-test.ts`)
+- Прибрати тиху підміну `p95` значенням `result.latency.p97_5` у `extractRepeatMetrics`: рахувати точний `p95` із сирих затримок відповідей (`responseTimesMs`), явно фіксувати метод розрахунку й кількість семплів у звіті та не видавати `p97_5` за `p95` за відсутності сирих вимірів.
+
+### 2. Профайлер під навантаженням (`make profile`)
+- На чистому закоміченому SHA (після мерджу PR #28 із бібліотекою `@node-project/registration` та PR #29 із оптимізаціями БД) виконати `make profile` на засіяній базі (`91 300` рядків).
+- Закомітити сирі результати профілю (`report.md`, `report.json`, `runtime-metrics.jsonl`, `node/*.cpuprofile`, `node/*.heapprofile`, `database/*.txt`) через `git add -f`.
+- За даними профілю (`cpuprofile` + Event Loop Utilization + `memoryBytes` + `EXPLAIN`) показати співвідношення CPU процесу Node проти очікування БД, поведінку RAM, пояснити розкид у `mixed-workload` і підтвердити (або переглянути) вибір `registration` як цілі для бібліотеки.
+
+### 3. `EXPLAIN (ANALYZE, BUFFERS)` повільних запитів
+- Зафіксувати реальні плани виконання (тип сканування, кількість рядків, `Buffers`, `Execution Time`) для:
+  1. `GET /tournaments` (`findAll` після заміни `_count` на `current_players`, перевірка відсутності пагінації);
+  2. `GET /tournaments/:id/bracket` і `GET /users/:id/stats` (перевірка ефекту доданих індексів `matches` та перевірка `_count.registrations` за `user_id`);
+  3. `POST /tournaments/:id/register` (`SELECT ... FOR UPDATE` + вибірка всіх реєстрацій турніру в транзакції).
+- Висновки щодо індексів робити виключно за реальними планами, а не за читанням `schema.prisma`.
+
+### 4. Контрольний замір «Після» (`LOAD_LABEL=after make load`)
+- На тому самому закоміченому SHA і на тому самому хостовому оточенні, що й `baseline-703a4f3` (`STORAGE_MODE=prisma node dist/index.js` + локальний PostgreSQL), виконати `make seed-load && LOAD_LABEL=after make load`.
+- Закомітити `reports/load/after-<sha>.{md,json}` і звести таблицю «До / Після» в `DEFENSELAB5.md`.
+
 ## Обмеження та критерії готовності
 
 * Файли `src/`, `prisma/schema.prisma` та `.github/workflows/ci.yml` залишаються без змін.

@@ -1,0 +1,13 @@
+# user-stats-registrations-count
+# Prisma _count.registrations lookup by user_id in GET /users/:id/stats.
+
+Aggregate  (cost=412.92..412.93 rows=1 width=8) (actual time=2.099..2.100 rows=1 loops=1)
+  Buffers: shared hit=245 dirtied=1
+  ->  Seq Scan on registrations  (cost=0.00..412.90 rows=9 width=0) (actual time=0.015..2.088 rows=58 loops=1)
+        Filter: (user_id = '00000001-0000-4000-8000-000000000001'::text)
+        Rows Removed by Filter: 12613
+        Buffers: shared hit=245 dirtied=1
+Planning:
+  Buffers: shared hit=89 dirtied=1
+Planning Time: 1.182 ms
+Execution Time: 2.204 ms

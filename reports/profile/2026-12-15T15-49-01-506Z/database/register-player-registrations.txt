@@ -1,0 +1,14 @@
+# register-player-registrations
+# Transaction read of all tournament registrations in POST /tournaments/:id/register.
+
+Sort  (cost=94.91..95.04 rows=54 width=119) (actual time=0.169..0.174 rows=50 loops=1)
+  Sort Key: registered_at
+  Sort Method: quicksort  Memory: 32kB
+  Buffers: shared hit=7
+  ->  Index Scan using registrations_tournament_id_user_id_key on registrations  (cost=0.41..93.36 rows=54 width=119) (actual time=0.082..0.091 rows=50 loops=1)
+        Index Cond: (tournament_id = '00000002-0000-4000-8000-000000000001'::text)
+        Buffers: shared hit=4
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.352 ms
+Execution Time: 0.231 ms

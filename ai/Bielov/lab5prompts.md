@@ -87,6 +87,28 @@
  5. Дрібний фікс форми реєстрації: підставити за замовчуванням інший валідний `userId` із кінця засіданого діапазону, щоб не впиратися одразу у вже зареєстрованого після `make load` юзера.
 Не чіпай файли поза `web/`. Після змін перевір `cd web && npm run build`, а також у корені `npm run format:check`, `npm run lint` і `npx tsc --noEmit`.
 
+---
+
+## Ітерація 4. Допрацювання за відгуком: фікс `p95`, профілювання (`make profile`), `EXPLAIN ANALYZE` та замір «Після»
+
+- **Гілка:** `perf/lab5-profile-after-bielov`
+- **Контекст:** після злиття PR #28 (бібліотека `@node-project/registration` із DI) і PR #29 (`make profile` + оптимізації БД) потрібно доповнити спеку, прибрати фолбек `p95 → p97_5`, зняти CPU/RAM-профіль, плани `EXPLAIN (ANALYZE, BUFFERS)` і контрольний замір «Після».
+
+### 1. Оновлення специфікації до змін коду
+- Додано Частину C у `ai/Bielov/speclab5.md` (точний `p95`, `make profile`, `EXPLAIN ANALYZE` із перевіркою всіх гіпотез про індекси, хостовий замір `LOAD_LABEL=after make load`). Зафіксовано окремим комітом `d8b8fff`.
+
+### 2. Промпт на виправлення `scripts/load-test.ts`
+> Онови `scripts/load-test.ts` відповідно до Частини C п. 1 `ai/Bielov/speclab5.md`:
+> 1. У `extractRepeatMetrics` прибери підміну `p95 = round2(result.latency.p97_5)`. Якщо `responseTimesMs.length === 0` при `result.requests.total > 0`, кидай явну помилку замість запису `p97_5` як `p95` (якщо запитів 0 — став `0`).
+> 2. Додай у `RepeatMetrics` поле `latencySamples: number` і явно зазнач у шапці Markdown-звіту (`renderMarkdownReport`), що `p50/p95/p99` обчислено точно з сирих затримок відповідей (`response` events), без фолбеку на `p97_5`.
+> 3. Прожени `npm run format:check && npm run lint && npx tsc --noEmit`.
+
+### Результат і ручна верифікація
+- Правку зафіксовано на чистому дереві комітом `78cd7bd` (всі тести пройшлись).
+- Виконано `make profile` на `78cd7bd` (`reports/profile/2026-12-15T15-49-01-506Z/`): зафіксовано CPU-профіль (`59.71% idle` vs `40.29%` V8 CPU: Prisma `14.72%`, GC `8.69%`, Fastify `6.55%`, app `0.73%`), RAM (`rss peak 126.89 MiB`, `heapUsed 26.63 MiB`), `ELU avg/peak = 0.8139 / 0.9999` і 4 плани `EXPLAIN`.
+- Додатково знято 2 плани `EXPLAIN (ANALYZE, BUFFERS)` для таблиці `registrations`: підтверджено `Seq Scan` за `user_id` (`12 613` відкинутих рядків, `2.204 ms`) і спростовано потребу в окремому індексі за `tournament_id` (`Index Scan`, `0.231 ms`).
+- Виконано хостовий замір `make seed-load && LOAD_LABEL=after make load` на `78cd7bd` (`reports/load/after-78cd7bd.md`, `GET /version` → `78cd7bd`, `0` помилок): `user-stats` прискорився в 3× (`p95 49.84 → 16.94 ms`), `mixed-workload` `-34.5%` (`p95 stdev 14.80 → 2.06 ms`), `tournaments-list` лишився найповільнішим (`85.81 ms`) через відсутність пагінації.
+
 ### Результат і ручна верифікація
 * PNG-банер замінено на векторний SVG із фіксованими розмірами, додано пагінацію каталогу та матчів (`Page 1 of 9`), фільтри статусів, `React.lazy` для `AnalyticsPanel`, WCAG-контраст, `<meta name="description">`, дефолтного гравця `#2000` і кнопку `Next Player`.
 * Повторний замір Lighthouse на `vite preview` (Incognito) підтвердив покращення: **`Performance 100`**, **`Accessibility 100`**, **`Best Practices 100`**, **`SEO 92`**, **`web-vitals` `CLS = 0.0006 (good)`**.

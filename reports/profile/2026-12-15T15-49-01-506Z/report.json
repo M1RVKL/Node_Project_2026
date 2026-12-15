@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-12-15T15:49:01.525Z",
+  "gitSha": "78cd7bd5f1f731452a32867bbea0e75a7ec164f4",
+  "sourceDigest": "b303adca95e3",
+  "gitBranch": "perf/lab5-profile-after-bielov",
+  "workingTreeClean": true,
+  "dirtyPaths": [],
+  "versionEndpoint": "78cd7bd",
+  "environment": {
+    "dockerImage": "project production image, node:22-alpine base",
+    "dockerServerVersion": "29.1.3",
+    "dockerResourceLimit": "0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL",
+    "hostNode": "v24.11.1",
+    "storageMode": "isolated PostgreSQL profile volume node_project_2026_profile_postgres_data (host port 5440)",
+    "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
+  },
+  "load": {
+    "command": "node --experimental-strip-types scripts/load-test.ts (all existing Track 1 scenarios)",
+    "result": "completed",
+    "seedCounts": {
+      "users": 2000,
+      "tournaments": 300,
+      "activeTournaments": 250,
+      "openTournaments": 50,
+      "registrations": 12500,
+      "matches": 25500,
+      "matchSets": 51000,
+      "totalRows": 91300
+    }
+  },
+  "runtime": {
+    "metricsFile": "runtime-metrics.jsonl",
+    "cpuAndHeapProfiles": "node/ (CPU.20261215.155100.7.0.001.cpuprofile, CPU.20261215.155103.1.0.001.cpuprofile, CPU.20261215.155103.27.0.001.cpuprofile, Heap.20261215.155100.7.0.002.heapprofile, Heap.20261215.155103.27.0.002.heapprofile, Heap.20261215.155104.1.0.002.heapprofile)",
+    "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait.",
+    "durationSeconds": 131.78,
+    "sampleCount": 123,
+    "summary": {
+      "eventLoopUtilizationAverage": 0.8139,
+      "eventLoopUtilizationPeak": 0.9999,
+      "eventLoopIdleProxyAverage": 0.1861,
+      "eventLoopDelayP95PeakMs": 474.74,
+      "peakMemoryMiB": {
+        "rss": 126.89,
+        "heapUsed": 26.63,
+        "heapTotal": 32.2,
+        "external": 2.73
+      }
+    }
+  },
+  "database": {
+    "plansDirectory": "database/",
+    "status": "captured",
+    "note": "4 representative, read-only execution plans captured.",
+    "optimizations": [
+      "matches(tournament_id, round, id): supports bracket filtering and result order.",
+      "matches(player1_id, status) and matches(player2_id, status): support the two completed-match lookups used by player statistics.",
+      "PostgresTournamentRepository.findAll: reads tournaments.current_players directly instead of scanning all registrations with _count.",
+      "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writev overhead."
+    ]
+  },
+  "frontend": {
+    "status": "measured",
+    "note": "Lighthouse reports loaded from reports/lighthouse/ (before.html and after.html). INP requires real browser user interaction and is recorded via WebVitalsFooter.",
+    "lighthouseReports": {
+      "before": {
+        "fetchTime": "2026-12-14T16:56:54.319Z",
+        "scores": {
+          "performance": 92,
+          "accessibility": 87,
+          "best-practices": 100,
+          "seo": 83
+        },
+        "metrics": {
+          "FCP": "0.4 s",
+          "LCP": "0.5 s",
+          "CLS": "0.174",
+          "TBT": "0 ms",
+          "SI": "0.4 s"
+        }
+      },
+      "after": {
+        "fetchTime": "2026-12-14T17:26:48.660Z",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 92
+        },
+        "metrics": {
+          "FCP": "0.4 s",
+          "LCP": "0.5 s",
+          "CLS": "0.001",
+          "TBT": "0 ms",
+          "SI": "0.4 s"
+        }
+      }
+    }
+  },
+  "comparison": {
+    "baselineLabel": "none",
+    "beforeAfter": "not-yet-available",
+    "note": "This run establishes a measured baseline. A post-optimization comparison requires a completed earlier run with the same seed, Track 1 workload, and resource limits."
+  }
+}

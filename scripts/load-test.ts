@@ -28,6 +28,7 @@ interface VersionInfo {
 
 interface RepeatMetrics {
   repeat: number;
+  latencySamples: number;
   p50: number;
   p95: number;
   p99: number;
@@ -70,6 +71,7 @@ interface LoadTestReport {
   generatedAt: string;
   baseUrl: string;
   version: VersionInfo;
+  latencyMethod: "exact-response-events";
   config: {
     repeats: number;
     durationSec: number;
@@ -261,22 +263,28 @@ function extractRepeatMetrics(
   let p99: number;
   let avg: number;
 
-  if (responseTimesMs.length > 0) {
+  if (responseTimesMs.length === 0) {
+    if (result.requests.total > 0) {
+      throw new Error(
+        `Repeat #${repeat} completed ${result.requests.total} requests without capturing raw response latency samples; refusing to fall back to p97_5 for p95.`,
+      );
+    }
+    p50 = 0;
+    p95 = 0;
+    p99 = 0;
+    avg = 0;
+  } else {
     const sorted = [...responseTimesMs].sort((a, b) => a - b);
     p50 = round2(computePercentile(sorted, 50));
     p95 = round2(computePercentile(sorted, 95));
     p99 = round2(computePercentile(sorted, 99));
     const sum = sorted.reduce((acc, value) => acc + value, 0);
     avg = round2(sum / sorted.length);
-  } else {
-    p50 = round2(result.latency.p50);
-    p95 = round2(result.latency.p97_5);
-    p99 = round2(result.latency.p99);
-    avg = round2(result.latency.average);
   }
 
   return {
     repeat,
+    latencySamples: responseTimesMs.length,
     p50,
     p95,
     p99,
@@ -398,6 +406,7 @@ function renderMarkdownReport(report: LoadTestReport): string {
     `- **Target:** \`${report.baseUrl}\``,
     `- **Version SHA:** \`${report.version.sha}\` (source: \`${report.version.source}\`)`,
     `- **Parameters:** repeats=${report.config.repeats}, duration=${report.config.durationSec}s, connections=${report.config.connections}, warmup=${report.config.warmupDurationSec}s`,
+    `- **Latency calculation:** exact \`p50\`/\`p95\`/\`p99\` computed from raw \`response\` event durations (method: \`${report.latencyMethod}\`, no fallback to \`p97_5\`)`,
     `- **Seeded dataset:** ${report.seedCounts.totalRows.toLocaleString("en-US")} rows (users=${report.seedCounts.users}, tournaments=${report.seedCounts.tournaments}, registrations=${report.seedCounts.registrations}, matches=${report.seedCounts.matches}, match_sets=${report.seedCounts.matchSets})`,
     "",
     "## Summary (Aggregated across repeats)",
@@ -418,12 +427,12 @@ function renderMarkdownReport(report: LoadTestReport): string {
   for (const scenario of report.scenarios) {
     lines.push(`### \`${scenario.name}\` — ${scenario.description}`, "");
     lines.push(
-      "| Repeat | p50 (ms) | p95 (ms) | p99 (ms) | avg (ms) | RPS | 2xx | non2xx | errors | timeouts |",
-      "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+      "| Repeat | Samples | p50 (ms) | p95 (ms) | p99 (ms) | avg (ms) | RPS | 2xx | non2xx | errors | timeouts |",
+      "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     );
     for (const run of scenario.repeats) {
       lines.push(
-        `| ${run.repeat} | ${run.p50.toFixed(2)} | ${run.p95.toFixed(2)} | ${run.p99.toFixed(2)} | ${run.avg.toFixed(2)} | ${run.rps.toFixed(2)} | ${run.status2xx} | ${run.non2xx} | ${run.errors} | ${run.timeouts} |`,
+        `| ${run.repeat} | ${run.latencySamples} | ${run.p50.toFixed(2)} | ${run.p95.toFixed(2)} | ${run.p99.toFixed(2)} | ${run.avg.toFixed(2)} | ${run.rps.toFixed(2)} | ${run.status2xx} | ${run.non2xx} | ${run.errors} | ${run.timeouts} |`,
       );
     }
     lines.push("");
@@ -492,7 +501,7 @@ async function main(): Promise<void> {
       repeatResults.push(metrics);
 
       console.log(
-        `  [${scenario.name}] repeat ${repeat}/${repeats}: p50=${metrics.p50.toFixed(2)}ms p95=${metrics.p95.toFixed(2)}ms p99=${metrics.p99.toFixed(2)}ms avg=${metrics.avg.toFixed(2)}ms rps=${metrics.rps.toFixed(2)} 2xx=${metrics.status2xx} non2xx=${metrics.non2xx} err=${metrics.errors} timeouts=${metrics.timeouts}`,
+        `  [${scenario.name}] repeat ${repeat}/${repeats}: samples=${metrics.latencySamples} p50=${metrics.p50.toFixed(2)}ms p95=${metrics.p95.toFixed(2)}ms p99=${metrics.p99.toFixed(2)}ms avg=${metrics.avg.toFixed(2)}ms rps=${metrics.rps.toFixed(2)} 2xx=${metrics.status2xx} non2xx=${metrics.non2xx} err=${metrics.errors} timeouts=${metrics.timeouts}`,
       );
     }
 
@@ -522,6 +531,7 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     baseUrl,
     version,
+    latencyMethod: "exact-response-events",
     config: {
       repeats,
       durationSec,
