@@ -1,5 +1,7 @@
 import {
   type CreateTournamentData,
+  DEFAULT_TOURNAMENTS_LIMIT,
+  type ListTournamentsFilter,
   type Registration,
   RegistrationNotFoundError,
   type Tournament,
@@ -40,10 +42,16 @@ export class PostgresTournamentRepository implements TournamentRepository {
     };
   }
 
-  public async findAll(status?: TournamentStatus): Promise<Tournament[]> {
+  public async findAll(filter?: ListTournamentsFilter): Promise<Tournament[]> {
+    const status = filter?.status;
+    const limit = filter?.limit ?? DEFAULT_TOURNAMENTS_LIMIT;
+    const offset = filter?.offset ?? 0;
+
     const rows = await this.prisma.tournament.findMany({
       where: status ? { status } : undefined,
       orderBy: { createdAt: "desc" },
+      take: limit,
+      skip: offset,
       select: {
         id: true,
         title: true,

@@ -1,0 +1,37 @@
+# bracket-read
+# Representative bracket read with match order and both player joins.
+# Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.
+
+Sort  (cost=349.07..349.33 rows=102 width=258) (actual time=2.976..2.986 rows=102 loops=1)
+  Sort Key: m.round, m.id
+  Sort Method: quicksort  Memory: 53kB
+  Buffers: shared hit=82
+  ->  Hash Join  (cost=152.69..345.67 rows=102 width=258) (actual time=2.638..2.825 rows=102 loops=1)
+        Hash Cond: (m.player2_id = p2.id)
+        Buffers: shared hit=82
+        ->  Nested Loop  (cost=76.68..269.40 rows=102 width=214) (actual time=1.413..1.553 rows=102 loops=1)
+              Buffers: shared hit=51
+              ->  Index Only Scan using tournaments_pkey on tournaments t  (cost=0.27..8.29 rows=1 width=37) (actual time=0.054..0.055 rows=1 loops=1)
+                    Index Cond: (id = '00000002-0000-4000-8000-000000000001'::text)
+                    Heap Fetches: 1
+                    Buffers: shared hit=3
+              ->  Hash Join  (cost=76.41..260.09 rows=102 width=214) (actual time=1.356..1.477 rows=102 loops=1)
+                    Hash Cond: (m.player1_id = p1.id)
+                    Buffers: shared hit=48
+                    ->  Index Scan using matches_tournament_id_round_id_idx on matches m  (cost=0.41..183.82 rows=102 width=170) (actual time=0.041..0.114 rows=102 loops=1)
+                          Index Cond: (tournament_id = '00000002-0000-4000-8000-000000000001'::text)
+                          Buffers: shared hit=17
+                    ->  Hash  (cost=51.00..51.00 rows=2000 width=81) (actual time=1.271..1.271 rows=2000 loops=1)
+                          Buckets: 2048  Batches: 1  Memory Usage: 237kB
+                          Buffers: shared hit=31
+                          ->  Seq Scan on users p1  (cost=0.00..51.00 rows=2000 width=81) (actual time=0.003..0.324 rows=2000 loops=1)
+                                Buffers: shared hit=31
+        ->  Hash  (cost=51.00..51.00 rows=2000 width=81) (actual time=1.188..1.188 rows=2000 loops=1)
+              Buckets: 2048  Batches: 1  Memory Usage: 237kB
+              Buffers: shared hit=31
+              ->  Seq Scan on users p2  (cost=0.00..51.00 rows=2000 width=81) (actual time=0.015..0.356 rows=2000 loops=1)
+                    Buffers: shared hit=31
+Planning:
+  Buffers: shared hit=133
+Planning Time: 59.321 ms
+Execution Time: 3.406 ms

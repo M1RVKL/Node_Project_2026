@@ -1,0 +1,14 @@
+# user-stats-player2-matches
+# User activity relation query for completed matches as player 2.
+# Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.
+
+Bitmap Heap Scan on matches  (cost=4.43..54.56 rows=11 width=92) (actual time=0.052..0.079 rows=13 loops=1)
+  Recheck Cond: ((player2_id = '00000001-0000-4000-8000-000000000001'::text) AND (status = 'completed'::text))
+  Filter: ((score_player1 IS NOT NULL) AND (score_player2 IS NOT NULL))
+  Heap Blocks: exact=13
+  Buffers: shared hit=15
+  ->  Bitmap Index Scan on matches_player2_id_status_idx  (cost=0.00..4.43 rows=14 width=0) (actual time=0.041..0.041 rows=13 loops=1)
+        Index Cond: ((player2_id = '00000001-0000-4000-8000-000000000001'::text) AND (status = 'completed'::text))
+        Buffers: shared hit=2
+Planning Time: 0.144 ms
+Execution Time: 0.159 ms

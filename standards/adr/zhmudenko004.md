@@ -4,7 +4,8 @@
 - **Date:** 2026-12-15
 - **Author:** Даніїл Жмуденко
 - **Target Module:** `registration` → пакет `@node-project/registration` (`packages/registration/`)
-- **Baseline Reference:** комміт `703a4f3` (`GET /tournaments`: p95 = 90.86 ms, 340.50 RPS; `mixed-workload` з 10% `POST /tournaments/:id/register`: p99 = 127.90 ms)
+- **Baseline Reference:** комміт `703a4f3` (`reports/load/baseline-703a4f3.md` — Track 1 baseline: `GET /tournaments` `p95 med = 90.86 ms`, `340.50 RPS`; `mixed-workload` `p95 med = 89.42 ms`, `65.86–93.15 ms`, `stdev = 14.80 ms`, `p99 med = 117.78 ms`)
+- **Profiling Reference:** комміт `437ae8b` (`reports/profile/2026-12-15T16-29-33-163Z/report.md`, `reports/profile/2026-12-15T16-29-33-163Z/database/tournaments-list.txt`, `reports/load/profile-2026-12-15T16-29-33-163Z-437ae8b.md`)
 - **Related Documents:** `specs/lab5-library-di-spec.md`, `standards/adr/zhmudenko002.md`, `standards/adr/zhmudenko003.md`
 
 ---
@@ -13,11 +14,16 @@
 
 У початковій архітектурі **Tournament Platform** (`Node.js` + `TypeScript` (`NodeNext`/CommonJS) + `Fastify` + `Prisma` + `PostgreSQL`) усі доменні модулі (`bracket`, `match`, `registration`, `rules-engine`, `users`) розташовувалися поруч із транспортним і інфраструктурним кодом у кореневій директорії `src/`.
 
-За результатами базового навантажувального тестування та профайлінгу Треків 1–2 (комміт `703a4f3`) найгарячішим і найбільш чутливим до навантаження та конкурентних записів виявився модуль **`registration`**:
-- `GET /tournaments`: `p95 = 90.86 ms`, `340.50 RPS`;
-- `mixed-workload` (10% `POST /tournaments/:id/register`): `p99 = 127.90 ms`.
+Хронологія вибору та подальшої верифікації модуля **`registration`**:
+1. **Вибір цільового модуля у PR #28 (`dd1763d`)** виконувався виключно за результатами базового навантажувального тестування Треку 1 (комміт `703a4f3`, `reports/load/baseline-703a4f3.md`), оскільки профайлер Треку 2 на той момент ще не існував (був доданий пізніше у PR #29, комміт `437ae8b`):
+   - `GET /tournaments` (`tournaments-list`) був найповільнішим ізольованим сценарієм: `p95 med = 90.86 ms` (`89.39–91.31 ms`), `p99 med = 106.81 ms`, `340.50 RPS`;
+   - `mixed-workload` (40% `bracket-read`, 30% `user-stats`, 20% `tournaments-list`, 10% `POST /tournaments/:id/register`): `p95 med = 89.42 ms` (`65.86–93.15 ms`, `stdev = 14.80 ms` між повторами), `p99 med = 117.78 ms` (повтор 2: `127.90 ms`).
+2. **Верифікація профайлінгом після мерджу PR #29** (`make profile` на `main` `437ae8b`, артефакти [`reports/profile/2026-12-15T16-29-33-163Z/report.md`](../../reports/profile/2026-12-15T16-29-33-163Z/report.md) та [`reports/profile/2026-12-15T16-29-33-163Z/database/tournaments-list.txt`](../../reports/profile/2026-12-15T16-29-33-163Z/database/tournaments-list.txt)) підтвердила вибір модуля і виявила архітектурну проблему на рівні контракту `findAll`:
+   - **CPU vs I/O:** під лімітом `0.75 CPU / 512 MiB` для застосунку (`0.25 CPU / 512 MiB` для PostgreSQL) середній Event Loop Utilization склав `0.8218` (пік `1.0`), а середній Event Loop Idle Proxy — `0.1782` (контекстний показник простою, оскільки Node.js не експонує OS I/O wait), при `eventLoopDelayP95PeakMs = 595.59 ms`. Основним обмежувачем є CPU event loop процесу Node.js.
+   - **RAM:** пікові значення `RSS = 126.99 MiB`, `heapUsed = 26.78 MiB`, `heapTotal = 32.45 MiB`, `external = 2.70 MiB` — без витоків пам’яті в межах ліміту `512 MiB`.
+   - **`EXPLAIN ANALYZE` (`tournaments-list.txt`):** `Seq Scan on tournaments` (`rows=300`, `actual time=0.017..0.085 ms`) → `Sort (created_at DESC, quicksort Memory: 59kB, rows=300)`, `Planning Time = 0.973 ms`, `Execution Time = 0.417 ms`. Попри швидке виконання запиту в БД після прибирання `_count` у PR #29, контракт `TournamentRepository.findAll` повертав усі `300` турнірів без `LIMIT`/`OFFSET`, створюючи зайве CPU-навантаження в Node.js на обробку й серіалізацію всього каталогу (`tournaments-list`: `p95 med = 710.53 ms`, `35.40 RPS` під `0.75 CPU`).
 
-Модуль `registration` було обрано як цільовий для винесення у незалежну локальну TypeScript-бібліотеку `@node-project/registration` (`packages/registration/`) із чистим Dependency Injection (DI), типізованим публічним контрактом та автоматизованим контролем відсутності інфраструктурних витоків.
+Модуль `registration` було винесено у незалежну локальну TypeScript-бібліотеку `@node-project/registration` (`packages/registration/`) із чистим Dependency Injection (DI), типізованим публічним контрактом (розширеним пагінацією `findAll(filter?: ListTournamentsFilter)`) та автоматизованим контролем відсутності інфраструктурних витоків.
 
 ---
 
@@ -82,19 +88,20 @@
 
 - Кореневий `package.json` декларує `"workspaces": ["packages/*"]` і залежність `"@node-project/registration": "1.0.0"` без додавання `"type": "module"` (зберігається CommonJS/`NodeNext`).
 - Пакет `packages/registration/` експортує єдиний публічний контракт через `packages/registration/src/index.ts` (`exports["."] → dist/index.js` + `dist/index.d.ts`):
-  - сервіс: `TournamentService`;
-  - in-memory сховище: `InMemoryTournamentRepository`;
-  - Zod-схеми та типи валідації: `tournamentStatusSchema`, `createTournamentBodySchema`, `listTournamentsQuerySchema`, `tournamentIdParamsSchema`, `userIdSchema`, `CreateTournamentInput`, `ListTournamentsQuery`;
+  - сервіс: `TournamentService` (включно з `listTournaments(query?: Partial<ListTournamentsQuery>)`, що нормалізує дефолти `limit = DEFAULT_TOURNAMENTS_LIMIT`, `offset = 0`);
+  - in-memory сховище: `InMemoryTournamentRepository` (підтримує фільтрацію за `status` і пагінацію `.slice(offset, offset + limit)` після сортування за `createdAt DESC`);
+  - константи та типи пагінації: `DEFAULT_TOURNAMENTS_LIMIT = 50`, `MAX_TOURNAMENTS_LIMIT = 100`, `ListTournamentsFilter`;
+  - Zod-схеми та типи валідації: `tournamentStatusSchema`, `createTournamentBodySchema`, `listTournamentsQuerySchema` (`status?`, `limit` `1..100` за замовчуванням `50`, `offset` `>= 0` за замовчуванням `0`), `tournamentIdParamsSchema`, `userIdSchema`, `CreateTournamentInput`, `ListTournamentsQuery`;
   - власну ієрархію доменних помилок (без залежності від `AppError`): `RegistrationDomainError`, `RegistrationUnauthorizedError` (401 / `UNAUTHORIZED`), `RegistrationNotFoundError` (404 / `NOT_FOUND`), `RegistrationConflictError` (409 / `CONFLICT`);
   - усі публічні типи та DI-порти.
-- У `src/registration/` залишено виключно інфраструктурні адаптери: `postgres.repository.ts` (Prisma + `SELECT ... FOR UPDATE`), `routes.ts` (Fastify), інтеграційні тести `registration.integration.spec.ts` та `README.md`.
+- У `src/registration/` залишено виключно інфраструктурні адаптери: `postgres.repository.ts` (Prisma + `SELECT ... FOR UPDATE`; `findAll` передає `take: limit` і `skip: offset` та використовує `select` без `_count`), `routes.ts` (Fastify; `GET /tournaments` передає `query` у `service.listTournaments(query)` та зберігає формат відповіді `{ items }` для 100% зворотної сумісності з E2E та `web/`), інтеграційні тести `registration.integration.spec.ts` та `README.md`.
 - У `src/shared/errors/errorMapper.ts` реалізовано мапінг `RegistrationDomainError` у відповідний `AppError` (`NotFoundError`, `ConflictError`, `AppError` 401/інші), що гарантує 100% збереження HTTP статус-кодів і формату JSON-відповідей.
 
 ### 2. Фінальний дизайн чистого Dependency Injection (DI-порти)
 
 Уся доменна логіка залежить виключно від TypeScript-інтерфейсів, описаних у `packages/registration/src/ports.ts`:
 
-- `TournamentRepository` — порт персистенції турнірів і транзакційної реєстрації/скасування з передачею колбеку бізнес-правил `TournamentRuleCheck`.
+- `TournamentRepository` — порт персистенції турнірів (`findAll(filter?: ListTournamentsFilter): Promise<Tournament[]>` із підтримкою `status`, `limit` default `50` / max `100`, `offset` default `0`) і транзакційної реєстрації/скасування з передачею колбеку бізнес-правил `TournamentRuleCheck`.
 - `RegistrationUserContext` (`getCurrentUserId(): string | undefined`) — порт отримання поточного користувача без прив’язки до `AsyncLocalStorage` / HTTP-заголовків.
 - `RegistrationLogger` (`info(bindings: Record<string, unknown>, message: string): void`) — опціональний порт структурованого логування з безпечним no-op дефолтом.
 - `IdGenerator` (`nextId(): string`) та `Clock` (`now(): Date`) — опціональні порти детермінованої генерації ідентифікаторів та часу для `InMemoryTournamentRepository` (`InMemoryTournamentRepositoryDeps`).

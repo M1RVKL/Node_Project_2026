@@ -5,20 +5,23 @@ export {
   RegistrationUnauthorizedError,
 } from "./errors.js";
 export { InMemoryTournamentRepository } from "./inMemory.repository.js";
-export type {
-  Clock,
-  CreateTournamentData,
-  IdGenerator,
-  InMemoryTournamentRepositoryDeps,
-  Registration,
-  RegistrationLogger,
-  RegistrationUserContext,
-  Tournament,
-  TournamentDetails,
-  TournamentRepository,
-  TournamentRuleCheck,
-  TournamentServiceDeps,
-  TournamentStatus,
+export {
+  DEFAULT_TOURNAMENTS_LIMIT,
+  MAX_TOURNAMENTS_LIMIT,
+  type Clock,
+  type CreateTournamentData,
+  type IdGenerator,
+  type InMemoryTournamentRepositoryDeps,
+  type ListTournamentsFilter,
+  type Registration,
+  type RegistrationLogger,
+  type RegistrationUserContext,
+  type Tournament,
+  type TournamentDetails,
+  type TournamentRepository,
+  type TournamentRuleCheck,
+  type TournamentServiceDeps,
+  type TournamentStatus,
 } from "./ports.js";
 export {
   createTournamentBodySchema,

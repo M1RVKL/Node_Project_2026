@@ -18,7 +18,7 @@ export function registerTournamentRoutes(
 
   app.get("/tournaments", async (request) => {
     const query = listTournamentsQuerySchema.parse(request.query);
-    const items = await service.listTournaments(query.status);
+    const items = await service.listTournaments(query);
     return { items };
   });
 
