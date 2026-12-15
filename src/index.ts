@@ -27,6 +27,22 @@ async function main(): Promise<void> {
   const port = Number(process.env.PORT ?? 3000);
   await app.listen({ port, host: "0.0.0.0" });
   logger.info({ port, storageMode }, "Server started");
+
+  let isClosing = false;
+  const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
+    if (isClosing) return;
+    isClosing = true;
+    logger.info({ signal }, "Server shutdown requested");
+    try {
+      await app.close();
+    } catch (error) {
+      logger.error({ err: error, signal }, "Server shutdown failed");
+      process.exitCode = 1;
+    }
+  };
+
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
 }
 
 main().catch((error: unknown) => {

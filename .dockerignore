@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.git
+.github
+.husky
+.agents
+.codex
+node_modules
+dist
+coverage
+reports
+test-results
+.stryker-tmp
+*.log
+npm-debug.log*

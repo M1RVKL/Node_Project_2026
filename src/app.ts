@@ -81,6 +81,10 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     return { status: "ok" };
   });
 
+  app.get("/version", async () => ({
+    sha: process.env.GIT_SHA?.slice(0, 7) || "dev",
+  }));
+
   registerUserRoutes(app, userService);
   registerBracketRoutes(app, bracketService);
   registerTournamentRoutes(app, tournamentService);
