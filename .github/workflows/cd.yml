@@ -1,0 +1,107 @@
+name: CD Staging
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-deploy:
+    name: Build, Push & Deploy to Render Staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute short SHA
+        id: vars
+        env:
+          FULL_SHA: ${{ github.sha }}
+        run: |
+          echo "short_sha=${FULL_SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          tags: |
+            ghcr.io/m1rvkl/node_project_2026:sha-${{ steps.vars.outputs.short_sha }}
+            ghcr.io/m1rvkl/node_project_2026:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Trigger Render staging redeploy
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "Error: DEPLOY_HOOK_URL secret is not set." >&2
+            exit 1
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK_URL"
+          echo ""
+          echo "Render staging deploy hook triggered successfully."
+
+      - name: Verify Blue-Green rollout (/version and /health)
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_SHORT_SHA: ${{ steps.vars.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$STAGING_URL" ]; then
+            echo "Error: STAGING_URL repository variable is not set." >&2
+            exit 1
+          fi
+
+          BASE_URL="${STAGING_URL%/}"
+          MAX_ATTEMPTS=30
+          SLEEP_SECONDS=15
+
+          echo "Waiting for $BASE_URL/version to report SHA $EXPECTED_SHA (or short SHA $EXPECTED_SHORT_SHA)..."
+
+          for i in $(seq 1 "$MAX_ATTEMPTS"); do
+            RESPONSE="$(curl -fsS --max-time 10 "$BASE_URL/version" 2>/dev/null || true)"
+            CURRENT_SHA="$(printf '%s' "$RESPONSE" | jq -r '.sha // empty' 2>/dev/null || true)"
+
+            echo "Attempt $i/$MAX_ATTEMPTS: /version sha='${CURRENT_SHA:-<unavailable>}'"
+
+            if [ "$CURRENT_SHA" = "$EXPECTED_SHA" ] || [ "$CURRENT_SHA" = "$EXPECTED_SHORT_SHA" ]; then
+              echo "Version match confirmed ($CURRENT_SHA). Checking $BASE_URL/health..."
+              HEALTH_RESPONSE="$(curl -fsS --max-time 10 "$BASE_URL/health")"
+              echo "Health check passed: $HEALTH_RESPONSE"
+              echo "Blue-Green staging deployment verified successfully."
+              exit 0
+            fi
+
+            if [ "$i" -lt "$MAX_ATTEMPTS" ]; then
+              sleep "$SLEEP_SECONDS"
+            fi
+          done
+
+          echo "Error: Staging deployment did not reach expected SHA '$EXPECTED_SHA' (or '$EXPECTED_SHORT_SHA') after $MAX_ATTEMPTS attempts. Last observed SHA: '${CURRENT_SHA:-<unavailable>}'." >&2
+          exit 1
