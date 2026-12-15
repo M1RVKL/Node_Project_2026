@@ -1,0 +1,303 @@
+{
+  "label": "profile-before",
+  "generatedAt": "2026-12-15T17:45:19.756Z",
+  "baseUrl": "http://127.0.0.1:3001",
+  "version": {
+    "sha": "be0497e",
+    "source": "endpoint"
+  },
+  "config": {
+    "repeats": 3,
+    "durationSec": 10,
+    "connections": 20,
+    "warmupDurationSec": 3
+  },
+  "seedCounts": {
+    "users": 2000,
+    "tournaments": 300,
+    "activeTournaments": 250,
+    "openTournaments": 50,
+    "registrations": 12500,
+    "matches": 25500,
+    "matchSets": 51000,
+    "totalRows": 91300
+  },
+  "scenarios": [
+    {
+      "name": "tournaments-list",
+      "description": "GET /tournaments (catalog read)",
+      "repeats": [
+        {
+          "repeat": 1,
+          "p50": 499.19,
+          "p95": 929.16,
+          "p99": 1219.86,
+          "avg": 544.26,
+          "rps": 37.6,
+          "requestsTotal": 376,
+          "status2xx": 376,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.39
+        },
+        {
+          "repeat": 2,
+          "p50": 444.95,
+          "p95": 1795.03,
+          "p99": 2239.2,
+          "avg": 537.06,
+          "rps": 36.4,
+          "requestsTotal": 364,
+          "status2xx": 364,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.17
+        },
+        {
+          "repeat": 3,
+          "p50": 586.8,
+          "p95": 777.63,
+          "p99": 870.8,
+          "avg": 587.34,
+          "rps": 33.6,
+          "requestsTotal": 336,
+          "status2xx": 336,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.18
+        }
+      ],
+      "summary": {
+        "p50Median": 499.19,
+        "p95": {
+          "median": 929.16,
+          "min": 777.63,
+          "max": 1795.03,
+          "stdev": 548.91
+        },
+        "p99Median": 1219.86,
+        "avgMedian": 544.26,
+        "rps": {
+          "median": 36.4,
+          "min": 33.6,
+          "max": 37.6,
+          "stdev": 2.05
+        },
+        "total2xx": 1076,
+        "totalNon2xx": 0,
+        "totalErrors": 0,
+        "totalTimeouts": 0
+      }
+    },
+    {
+      "name": "bracket-read",
+      "description": "GET /tournaments/:id/bracket (active tournaments)",
+      "repeats": [
+        {
+          "repeat": 1,
+          "p50": 650.9,
+          "p95": 1226.94,
+          "p99": 1383.61,
+          "avg": 725.04,
+          "rps": 26.7,
+          "requestsTotal": 267,
+          "status2xx": 267,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.22
+        },
+        {
+          "repeat": 2,
+          "p50": 600.16,
+          "p95": 936.31,
+          "p99": 1347.16,
+          "avg": 627.33,
+          "rps": 31.2,
+          "requestsTotal": 312,
+          "status2xx": 312,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.14
+        },
+        {
+          "repeat": 3,
+          "p50": 610.11,
+          "p95": 915.77,
+          "p99": 1266.08,
+          "avg": 619.41,
+          "rps": 31.7,
+          "requestsTotal": 317,
+          "status2xx": 317,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.09
+        }
+      ],
+      "summary": {
+        "p50Median": 610.11,
+        "p95": {
+          "median": 936.31,
+          "min": 915.77,
+          "max": 1226.94,
+          "stdev": 174.03
+        },
+        "p99Median": 1347.16,
+        "avgMedian": 627.33,
+        "rps": {
+          "median": 31.2,
+          "min": 26.7,
+          "max": 31.7,
+          "stdev": 2.75
+        },
+        "total2xx": 896,
+        "totalNon2xx": 0,
+        "totalErrors": 0,
+        "totalTimeouts": 0
+      }
+    },
+    {
+      "name": "user-stats",
+      "description": "GET /users/:id/stats (player stats aggregation)",
+      "repeats": [
+        {
+          "repeat": 1,
+          "p50": 1298.22,
+          "p95": 1683.42,
+          "p99": 2050.67,
+          "avg": 1306.22,
+          "rps": 14.7,
+          "requestsTotal": 147,
+          "status2xx": 147,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.2
+        },
+        {
+          "repeat": 2,
+          "p50": 1299.43,
+          "p95": 2231.11,
+          "p99": 2354.97,
+          "avg": 1461.39,
+          "rps": 13,
+          "requestsTotal": 130,
+          "status2xx": 130,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.17
+        },
+        {
+          "repeat": 3,
+          "p50": 1200.71,
+          "p95": 1973.56,
+          "p99": 2309.32,
+          "avg": 1267.16,
+          "rps": 15,
+          "requestsTotal": 150,
+          "status2xx": 150,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.1
+        }
+      ],
+      "summary": {
+        "p50Median": 1298.22,
+        "p95": {
+          "median": 1973.56,
+          "min": 1683.42,
+          "max": 2231.11,
+          "stdev": 274.01
+        },
+        "p99Median": 2309.32,
+        "avgMedian": 1306.22,
+        "rps": {
+          "median": 14.7,
+          "min": 13,
+          "max": 15,
+          "stdev": 1.08
+        },
+        "total2xx": 427,
+        "totalNon2xx": 0,
+        "totalErrors": 0,
+        "totalTimeouts": 0
+      }
+    },
+    {
+      "name": "mixed-workload",
+      "description": "Mixed traffic: 40% bracket-read, 30% user-stats, 20% tournaments-list, 10% POST register",
+      "repeats": [
+        {
+          "repeat": 1,
+          "p50": 740.09,
+          "p95": 1319.59,
+          "p99": 1814.01,
+          "avg": 810.2,
+          "rps": 23.6,
+          "requestsTotal": 236,
+          "status2xx": 236,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.1
+        },
+        {
+          "repeat": 2,
+          "p50": 974.65,
+          "p95": 1684.86,
+          "p99": 1896,
+          "avg": 1027.63,
+          "rps": 18.61,
+          "requestsTotal": 186,
+          "status2xx": 186,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.08
+        },
+        {
+          "repeat": 3,
+          "p50": 1112.31,
+          "p95": 1934,
+          "p99": 2082.51,
+          "avg": 1154.6,
+          "rps": 16.3,
+          "requestsTotal": 163,
+          "status2xx": 163,
+          "non2xx": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "durationSec": 10.1
+        }
+      ],
+      "summary": {
+        "p50Median": 974.65,
+        "p95": {
+          "median": 1684.86,
+          "min": 1319.59,
+          "max": 1934,
+          "stdev": 309.03
+        },
+        "p99Median": 1896,
+        "avgMedian": 1027.63,
+        "rps": {
+          "median": 18.61,
+          "min": 16.3,
+          "max": 23.6,
+          "stdev": 3.73
+        },
+        "total2xx": 585,
+        "totalNon2xx": 0,
+        "totalErrors": 0,
+        "totalTimeouts": 0
+      }
+    }
+  ]
+}

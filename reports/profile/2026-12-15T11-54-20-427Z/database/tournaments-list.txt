@@ -1,0 +1,26 @@
+# tournaments-list
+# Representative listing query with registration counts and descending creation order.
+# Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.
+
+Sort  (cost=500.73..501.48 rows=300 width=94) (actual time=24.621..24.639 rows=300 loops=1)
+  Sort Key: t.created_at DESC
+  Sort Method: quicksort  Memory: 62kB
+  Buffers: shared hit=236
+  ->  HashAggregate  (cost=485.39..488.39 rows=300 width=94) (actual time=24.181..24.216 rows=300 loops=1)
+        Group Key: t.id
+        Batches: 1  Memory Usage: 93kB
+        Buffers: shared hit=233
+        ->  Hash Right Join  (cost=11.75..415.85 rows=13908 width=118) (actual time=0.140..22.599 rows=12550 loops=1)
+              Hash Cond: (r.tournament_id = t.id)
+              Buffers: shared hit=233
+              ->  Seq Scan on registrations r  (cost=0.00..367.08 rows=13908 width=64) (actual time=0.004..6.741 rows=12500 loops=1)
+                    Buffers: shared hit=228
+              ->  Hash  (cost=8.00..8.00 rows=300 width=86) (actual time=0.115..0.116 rows=300 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 46kB
+                    Buffers: shared hit=5
+                    ->  Seq Scan on tournaments t  (cost=0.00..8.00 rows=300 width=86) (actual time=0.014..0.047 rows=300 loops=1)
+                          Buffers: shared hit=5
+Planning:
+  Buffers: shared hit=137 read=1
+Planning Time: 1.383 ms
+Execution Time: 24.998 ms

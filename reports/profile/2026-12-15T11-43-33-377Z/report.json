@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-15T11:43:33.557Z",
+  "gitSha": "dd1763dba51bf429575597abe7509ce14e169aec",
+  "versionEndpoint": "pending",
+  "environment": {
+    "dockerImage": "project production image, node:22-alpine base",
+    "dockerServerVersion": "not checked",
+    "dockerResourceLimit": "2 CPU cores, 1 GiB RAM",
+    "hostNode": "v24.22.3",
+    "storageMode": "PostgreSQL via the local Docker Compose service",
+    "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
+  },
+  "load": {
+    "command": "node --experimental-strip-types scripts/load-test.ts (all existing Track 1 scenarios)",
+    "result": "not-started"
+  },
+  "runtime": {
+    "metricsFile": "runtime-metrics.jsonl",
+    "cpuAndHeapProfiles": "node/*.cpuprofile and node/*.heapprofile",
+    "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait."
+  },
+  "database": {
+    "plansDirectory": "database/",
+    "status": "pending"
+  },
+  "frontend": {
+    "status": "not-measured",
+    "note": "Lighthouse requires an available browser runtime and Lighthouse CLI. Web Vitals are instrumented in the frontend for real browser sessions; lab numbers are not inferred here."
+  },
+  "comparison": {
+    "baselineLabel": "2026-12-15T11-43-33-377Z",
+    "beforeAfter": "not-yet-available",
+    "note": "This run establishes a measured baseline. A post-optimization comparison requires a subsequent run against the same Track 1 seed and workload, on the same resource limits."
+  },
+  "error": "Docker Engine is not available to this process: WARNING: Error loading config file: open C:\\Users\\Антон\\.docker\\config.json: Access is denied.\npermission denied while trying to connect to the docker API at npipe:////./pipe/docker_engine"
+}

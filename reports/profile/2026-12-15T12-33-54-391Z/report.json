@@ -1,0 +1,49 @@
+{
+  "generatedAt": "2026-12-15T12:34:04.067Z",
+  "gitSha": "dd1763dba51bf429575597abe7509ce14e169aec",
+  "gitBranch": "feat/lab-5-track-2-profiling",
+  "workingTreeClean": false,
+  "dirtyPaths": [
+    "Dockerfile",
+    "Makefile",
+    "package.json",
+    "prisma/schema.prisma",
+    "src/index.ts",
+    "docker-compose.profile.yml",
+    "prisma/migrations/20261215123000_add_match_lookup_indexes/",
+    "scripts/profile.ts",
+    "specs/lab-5-track-2-profile-spec.md",
+    "src/profiling/"
+  ],
+  "versionEndpoint": "pending",
+  "environment": {
+    "dockerImage": "project production image, node:22-alpine base",
+    "dockerServerVersion": "not checked",
+    "dockerResourceLimit": "0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL",
+    "hostNode": "v24.22.3",
+    "storageMode": "isolated PostgreSQL profile volume node_project_2026_profile_postgres_data (host port 5440)",
+    "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
+  },
+  "load": {
+    "command": "node --experimental-strip-types scripts/load-test.ts (all existing Track 1 scenarios)",
+    "result": "pending"
+  },
+  "runtime": {
+    "metricsFile": "runtime-metrics.jsonl",
+    "cpuAndHeapProfiles": "node/*.cpuprofile and node/*.heapprofile",
+    "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait."
+  },
+  "database": {
+    "plansDirectory": "database/",
+    "status": "pending"
+  },
+  "frontend": {
+    "status": "not-measured",
+    "note": "Lighthouse requires an available browser runtime and Lighthouse CLI. Web Vitals are instrumented in the frontend for real browser sessions; lab numbers are not inferred here."
+  },
+  "comparison": {
+    "baselineLabel": "none",
+    "beforeAfter": "not-yet-available",
+    "note": "This run establishes a measured baseline. A post-optimization comparison requires a subsequent run against the same Track 1 seed and workload, on the same resource limits."
+  }
+}

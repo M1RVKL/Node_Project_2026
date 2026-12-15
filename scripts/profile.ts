@@ -1,9 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import {
+  analyzeCpuProfile,
+  renderCpuAnalysisMarkdown,
+  type RawCpuProfile,
+} from "../dist/profiling/cpuProfileAnalyzer.js";
 
 interface SeedMeta {
   activeTournamentIds: string[];
@@ -103,6 +108,12 @@ interface ProfileReport {
     beforeAfter: "not-yet-available" | "compared";
     note: string;
     previousProfile?: string;
+    beforeGitSha?: string;
+    afterGitSha?: string;
+    beforeSourceDigest?: string;
+    afterSourceDigest?: string;
+    beforeVersionEndpoint?: string;
+    afterVersionEndpoint?: string;
     scenarios?: Array<{
       name: string;
       p95BeforeMs: number;
@@ -118,19 +129,21 @@ interface ProfileReport {
 }
 
 const ROOT = process.cwd();
+const TARGET_DIR = resolve(process.env.PROFILE_TARGET_DIR ?? ROOT);
 const BASE_URL = (process.env.BASE_URL ?? "http://127.0.0.1:3001").replace(
   /\/+$/,
   "",
 );
 const SEED_META_PATH = resolve(ROOT, "reports/load/seed-meta.json");
 const PROFILE_TIMESTAMP = new Date().toISOString().replace(/[:.]/g, "-");
-const OUTPUT_DIR = resolve(ROOT, "reports/profile", PROFILE_TIMESTAMP);
+const PROFILE_LABEL = process.env.PROFILE_LABEL?.trim() || PROFILE_TIMESTAMP;
+const OUTPUT_DIR = resolve(ROOT, "reports/profile", PROFILE_LABEL);
 const GIT_SHA = readGitSha();
 let activeReport: ProfileReport | undefined;
 
 function readGitSha(): string {
   const result = spawnSync("git", ["rev-parse", "HEAD"], {
-    cwd: ROOT,
+    cwd: TARGET_DIR,
     encoding: "utf8",
   });
   if (result.status !== 0 || !result.stdout.trim()) {
@@ -141,18 +154,20 @@ function readGitSha(): string {
 
 function readGitState(): { branch: string; dirtyPaths: string[] } {
   const branchResult = spawnSync("git", ["branch", "--show-current"], {
-    cwd: ROOT,
+    cwd: TARGET_DIR,
     encoding: "utf8",
   });
   const statusResult = spawnSync("git", ["status", "--porcelain"], {
-    cwd: ROOT,
+    cwd: TARGET_DIR,
     encoding: "utf8",
   });
   if (branchResult.status !== 0 || statusResult.status !== 0) {
     throw new Error("Could not resolve the current Git working-tree state.");
   }
+  const branch =
+    branchResult.stdout.trim() || `detached@${GIT_SHA.slice(0, 7)}`;
   return {
-    branch: branchResult.stdout.trim(),
+    branch,
     dirtyPaths: statusResult.stdout
       .split(/\r?\n/)
       .filter(Boolean)
@@ -416,6 +431,16 @@ async function ensureIsolatedSeedData(databaseUrl: string): Promise<SeedMeta> {
   return readSeedMeta();
 }
 
+async function usesRegistrationCountInFindAll(): Promise<boolean> {
+  const repoPath = resolve(
+    TARGET_DIR,
+    "src/registration/postgres.repository.ts",
+  );
+  if (!existsSync(repoPath)) return true;
+  const content = await readFile(repoPath, "utf8");
+  return content.includes("_count");
+}
+
 async function captureExplainPlans(meta: SeedMeta): Promise<number> {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not set for the local PostgreSQL check.");
@@ -424,22 +449,39 @@ async function captureExplainPlans(meta: SeedMeta): Promise<number> {
   const plansDir = resolve(OUTPUT_DIR, "database");
   await mkdir(plansDir, { recursive: true });
 
+  const suffix =
+    PROFILE_LABEL === "before" || PROFILE_LABEL === "after"
+      ? `-${PROFILE_LABEL}`
+      : "";
+  const useRegistrationCount = await usesRegistrationCountInFindAll();
+
   const tournamentId = meta.activeTournamentIds[0];
   const userId = meta.userIds[0];
   const queries = [
     {
-      name: "tournaments-list",
-      description:
-        "Optimized listing query reading precomputed current_players without scanning registrations.",
-      sql: prisma.$queryRaw<ExplainRow[]>`
-        EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
-        SELECT id, title, max_players, current_players, status, created_at
-        FROM tournaments
-        ORDER BY created_at DESC
-      `,
+      name: `tournaments-list${suffix}`,
+      description: useRegistrationCount
+        ? "Pre-optimization listing query with COUNT(registrations) and descending creation order."
+        : "Optimized listing query reading precomputed current_players without scanning registrations.",
+      sql: useRegistrationCount
+        ? prisma.$queryRaw<ExplainRow[]>`
+            EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+            SELECT t.id, t.title, t.max_players, COUNT(r.id) AS registration_count,
+                   t.status, t.created_at
+            FROM tournaments AS t
+            LEFT JOIN registrations AS r ON r.tournament_id = t.id
+            GROUP BY t.id
+            ORDER BY t.created_at DESC
+          `
+        : prisma.$queryRaw<ExplainRow[]>`
+            EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+            SELECT id, title, max_players, current_players, status, created_at
+            FROM tournaments
+            ORDER BY created_at DESC
+          `,
     },
     {
-      name: "bracket-read",
+      name: `bracket-read${suffix}`,
       description:
         "Representative bracket read with match order and both player joins.",
       sql: prisma.$queryRaw<ExplainRow[]>`
@@ -490,15 +532,30 @@ async function captureExplainPlans(meta: SeedMeta): Promise<number> {
     for (const table of ["users", "tournaments", "registrations", "matches"]) {
       await prisma.$executeRawUnsafe(`ANALYZE "${table}"`);
     }
+    const capturedTexts = new Map<string, string>();
     for (const query of queries) {
       const rows = await query.sql;
       const plan = rows.map((row) => row["QUERY PLAN"]).join("\n");
-      await writeFile(
-        resolve(plansDir, `${query.name}.txt`),
-        `# ${query.name}\n# ${query.description}\n# Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.\n\n${plan}\n`,
-        "utf8",
-      );
+      const text = `# ${query.name}\n# ${query.description}\n# Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.\n\n${plan}\n`;
+      capturedTexts.set(query.name, text);
+      if (
+        query.name !== "user-stats-player1-matches" &&
+        query.name !== "user-stats-player2-matches"
+      ) {
+        await writeFile(resolve(plansDir, `${query.name}.txt`), text, "utf8");
+      }
     }
+    const combinedUserStats = [
+      capturedTexts.get("user-stats-player1-matches") ?? "",
+      capturedTexts.get("user-stats-player2-matches") ?? "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    await writeFile(
+      resolve(plansDir, `user-stats${suffix}.txt`),
+      combinedUserStats,
+      "utf8",
+    );
     await writeFile(
       resolve(plansDir, "README.md"),
       "# PostgreSQL execution plans\n\nPlans are captured from the locally configured PostgreSQL database with `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)`. The queries are read-only SELECT statements using IDs from Track 1 seed metadata. They represent application access paths; exact SQL emitted by Prisma is not logged. No index changes are made without measured evidence.\n",
@@ -510,12 +567,25 @@ async function captureExplainPlans(meta: SeedMeta): Promise<number> {
   }
 }
 
+function hasZeroErrorsAndTimeouts(loadSummary: LoadReportSummary): boolean {
+  return loadSummary.scenarios.every(
+    (scenario) =>
+      scenario.summary.totalErrors === 0 &&
+      scenario.summary.totalTimeouts === 0,
+  );
+}
+
 async function attachComparison(report: ProfileReport): Promise<void> {
+  if (PROFILE_LABEL === "before") {
+    report.comparison.note =
+      "This run establishes the clean pre-extraction baseline (be0497e).";
+    return;
+  }
   const root = resolve(ROOT, "reports/profile");
   const currentLoadPath = resolve(
     ROOT,
     "reports/load",
-    `profile-${PROFILE_TIMESTAMP}-${report.gitSha.slice(0, 7)}.json`,
+    `profile-${PROFILE_LABEL}-${report.gitSha.slice(0, 7)}.json`,
   );
   let currentLoad: LoadReportSummary;
   try {
@@ -528,11 +598,24 @@ async function attachComparison(report: ProfileReport): Promise<void> {
     return;
   }
 
+  if (!report.workingTreeClean) {
+    report.comparison.note =
+      "Comparison skipped: the current working tree is dirty. Both before and after runs must use clean committed versions.";
+    return;
+  }
+  if (!hasZeroErrorsAndTimeouts(currentLoad)) {
+    report.comparison.note =
+      "Comparison rejected: the current run recorded errors or timeouts, which invalidates a before/after performance comparison.";
+    return;
+  }
+
   const directories = await readdir(root, { withFileTypes: true });
   const candidates = directories
-    .filter((entry) => entry.isDirectory() && entry.name !== PROFILE_TIMESTAMP)
+    .filter((entry) => entry.isDirectory() && entry.name !== PROFILE_LABEL)
     .map((entry) => entry.name)
-    .sort((a, b) => b.localeCompare(a));
+    .sort((a, b) =>
+      a === "before" ? -1 : b === "before" ? 1 : b.localeCompare(a),
+    );
 
   for (const label of candidates) {
     const priorReportPath = resolve(root, label, "report.json");
@@ -543,8 +626,7 @@ async function attachComparison(report: ProfileReport): Promise<void> {
       if (
         prior.load.result !== "completed" ||
         prior.database.status !== "captured" ||
-        (prior.runtime.sampleCount ?? 0) === 0 ||
-        prior.gitSha !== report.gitSha ||
+        !prior.workingTreeClean ||
         prior.environment.dockerResourceLimit !==
           report.environment.dockerResourceLimit ||
         JSON.stringify(prior.load.seedCounts) !==
@@ -561,10 +643,18 @@ async function attachComparison(report: ProfileReport): Promise<void> {
       const previousLoad = JSON.parse(
         await readFile(priorLoadPath, "utf8"),
       ) as LoadReportSummary;
+      if (!hasZeroErrorsAndTimeouts(previousLoad)) {
+        continue;
+      }
       if (
         JSON.stringify(previousLoad.config) !==
         JSON.stringify(currentLoad.config)
       ) {
+        continue;
+      }
+      const beforeNames = previousLoad.scenarios.map((s) => s.name);
+      const afterNames = currentLoad.scenarios.map((s) => s.name);
+      if (JSON.stringify(beforeNames) !== JSON.stringify(afterNames)) {
         continue;
       }
 
@@ -574,6 +664,12 @@ async function attachComparison(report: ProfileReport): Promise<void> {
       report.comparison.previousProfile = label;
       report.comparison.baselineLabel = label;
       report.comparison.beforeAfter = "compared";
+      report.comparison.beforeGitSha = prior.gitSha;
+      report.comparison.afterGitSha = report.gitSha;
+      report.comparison.beforeSourceDigest = prior.sourceDigest;
+      report.comparison.afterSourceDigest = report.sourceDigest;
+      report.comparison.beforeVersionEndpoint = prior.versionEndpoint;
+      report.comparison.afterVersionEndpoint = report.versionEndpoint;
       report.comparison.scenarios = currentLoad.scenarios.flatMap((after) => {
         const before = previousScenarios.get(after.name);
         if (!before) return [];
@@ -603,15 +699,14 @@ async function attachComparison(report: ProfileReport): Promise<void> {
           },
         ];
       });
-      report.comparison.note =
-        "Compared with the latest completed report having the same HEAD SHA, seeded row counts, Track 1 workload parameters, and Docker resource limits. The working tree was dirty for both runs; see each report's Git state.";
+      report.comparison.note = `Compared clean committed runs: ${label} (${prior.gitSha.slice(0, 7)}) vs ${PROFILE_LABEL} (${report.gitSha.slice(0, 7)}) with identical seed counts, Track 1 workload config, zero errors/timeouts, and identical Docker resource limits.`;
       return;
     } catch {
       continue;
     }
   }
   report.comparison.note =
-    "This run establishes a measured baseline. A post-optimization comparison requires a completed earlier run with the same seed, Track 1 workload, and resource limits.";
+    "This run establishes a clean committed baseline. A post-optimization comparison requires a completed clean run with zero errors/timeouts, identical seed, Track 1 workload, and resource limits.";
 }
 
 async function parseLighthouseHtml(path: string): Promise<
@@ -668,7 +763,7 @@ async function readFrontendAudit(): Promise<ProfileReport["frontend"]> {
   }
   return {
     status: "measured",
-    note: "Lighthouse reports loaded from reports/lighthouse/ (before.html and after.html). INP requires real browser user interaction and is recorded via WebVitalsFooter.",
+    note: "Externally supplied Track 1 Lighthouse reports (commit 2f940a4) parsed from reports/lighthouse/before.html and reports/lighthouse/after.html; Track 2 did not re-run Chrome Lighthouse locally. Real-session LCP/INP/CLS are instrumented via WebVitalsFooter.",
     lighthouseReports: {
       ...(before ? { before } : {}),
       ...(after ? { after } : {}),
@@ -679,9 +774,9 @@ async function readFrontendAudit(): Promise<ProfileReport["frontend"]> {
 async function computeSourceDigest(): Promise<string> {
   const hash = createHash("sha256");
   const targets = [
-    resolve(ROOT, "prisma/schema.prisma"),
-    resolve(ROOT, "prisma/migrations"),
-    resolve(ROOT, "src"),
+    resolve(TARGET_DIR, "prisma/schema.prisma"),
+    resolve(TARGET_DIR, "prisma/migrations"),
+    resolve(TARGET_DIR, "src"),
   ];
   async function walk(targetPath: string): Promise<void> {
     if (!existsSync(targetPath)) return;
@@ -689,7 +784,7 @@ async function computeSourceDigest(): Promise<string> {
       () => null,
     );
     if (!entries) {
-      hash.update(targetPath.slice(ROOT.length));
+      hash.update(targetPath.slice(TARGET_DIR.length));
       hash.update(await readFile(targetPath));
       return;
     }
@@ -798,7 +893,12 @@ async function main(): Promise<void> {
   await waitForProfilePostgres();
   const migrateExit = await runCommand(
     process.execPath,
-    [resolve(ROOT, "node_modules/prisma/build/index.js"), "migrate", "deploy"],
+    [
+      resolve(ROOT, "node_modules/prisma/build/index.js"),
+      "migrate",
+      "deploy",
+      `--schema=${resolve(TARGET_DIR, "prisma/schema.prisma")}`,
+    ],
     { env: { ...process.env, DATABASE_URL: databaseUrl } },
   );
   if (migrateExit !== 0) {
@@ -812,12 +912,17 @@ async function main(): Promise<void> {
     const planCount = await captureExplainPlans(seedMeta);
     report.database.status = "captured";
     report.database.note = `${planCount} representative, read-only execution plans captured.`;
-    report.database.optimizations = [
-      "matches(tournament_id, round, id): supports bracket filtering and result order.",
-      "matches(player1_id, status) and matches(player2_id, status): support the two completed-match lookups used by player statistics.",
-      "PostgresTournamentRepository.findAll: reads tournaments.current_players directly instead of scanning all registrations with _count.",
-      "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writev overhead.",
-    ];
+    if (
+      PROFILE_LABEL !== "before" &&
+      !(await usesRegistrationCountInFindAll())
+    ) {
+      report.database.optimizations = [
+        "matches(tournament_id, round, id): supports bracket filtering and result order.",
+        "matches(player1_id, status) and matches(player2_id, status): support the two completed-match lookups used by player statistics.",
+        "PostgresTournamentRepository.findAll: reads tournaments.current_players directly instead of scanning all registrations with _count.",
+        "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writev overhead.",
+      ];
+    }
   } catch (error) {
     report.database.status = "unavailable";
     report.database.note =
@@ -828,10 +933,18 @@ async function main(): Promise<void> {
 
   await writeJson(resolve(OUTPUT_DIR, "report.json"), report);
   console.log("Starting the production image with CPU/heap profiling enabled.");
+  const useExternalMetrics = !existsSync(
+    resolve(TARGET_DIR, "src/profiling/runtimeMetrics.ts"),
+  );
   const composeEnv = {
     ...process.env,
     GIT_SHA,
-    PROFILE_OUTPUT_DIR: `./reports/profile/${PROFILE_TIMESTAMP}`,
+    APP_BUILD_CONTEXT: TARGET_DIR,
+    PROFILE_OUTPUT_DIR: `./reports/profile/${PROFILE_LABEL}`,
+    PROFILE_EXTERNAL_METRICS: useExternalMetrics ? "1" : "0",
+    PROFILE_NODE_PRELOAD: useExternalMetrics
+      ? "--require /app/profiling-preload/externalRuntimeMetrics.cjs"
+      : "",
   };
   const buildExit = await runCommand(
     "docker",
@@ -868,7 +981,7 @@ async function main(): Promise<void> {
         env: {
           ...process.env,
           BASE_URL,
-          LOAD_LABEL: `profile-${PROFILE_TIMESTAMP}`,
+          LOAD_LABEL: `profile-${PROFILE_LABEL}`,
         },
       },
     );
@@ -932,10 +1045,36 @@ async function main(): Promise<void> {
         };
       }
     }
-    const profileFiles = await readdir(resolve(OUTPUT_DIR, "node")).catch(
-      () => [],
+    const nodeDir = resolve(OUTPUT_DIR, "node");
+    const cpuDir = resolve(OUTPUT_DIR, "cpu");
+    const heapDir = resolve(OUTPUT_DIR, "heap");
+    await mkdir(cpuDir, { recursive: true });
+    await mkdir(heapDir, { recursive: true });
+    const rawFiles = await readdir(nodeDir).catch(() => []);
+    const cpuFiles: string[] = [];
+    const heapFiles: string[] = [];
+    for (const fileName of rawFiles) {
+      if (fileName.endsWith(".cpuprofile")) {
+        await rename(resolve(nodeDir, fileName), resolve(cpuDir, fileName));
+        cpuFiles.push(fileName);
+      } else if (fileName.endsWith(".heapprofile")) {
+        await rename(resolve(nodeDir, fileName), resolve(heapDir, fileName));
+        heapFiles.push(fileName);
+      }
+    }
+    const cpuAnalyses = [];
+    for (const fileName of cpuFiles.sort()) {
+      const raw = JSON.parse(
+        await readFile(resolve(cpuDir, fileName), "utf8"),
+      ) as RawCpuProfile;
+      cpuAnalyses.push(analyzeCpuProfile(fileName, raw));
+    }
+    await writeFile(
+      resolve(OUTPUT_DIR, "cpu-analysis.md"),
+      renderCpuAnalysisMarkdown(cpuAnalyses),
+      "utf8",
     );
-    report.runtime.cpuAndHeapProfiles = `node/ (${profileFiles.join(", ") || "no profile files found"})`;
+    report.runtime.cpuAndHeapProfiles = `cpu/ (${cpuFiles.join(", ") || "none"}), heap/ (${heapFiles.join(", ") || "none"})`;
     await attachComparison(report);
     await writeJson(resolve(OUTPUT_DIR, "report.json"), report);
     await writeFile(
@@ -949,7 +1088,7 @@ async function main(): Promise<void> {
 
 function renderReport(report: ProfileReport): string {
   const lines = [
-    `# Profiling run ${PROFILE_TIMESTAMP}`,
+    `# Profiling run ${PROFILE_LABEL}`,
     "",
     `- **Generated:** ${report.generatedAt}`,
     `- **Git SHA:** \`${report.gitSha}\` (GET /version: \`${report.versionEndpoint}\`), **Source digest:** \`${report.sourceDigest}\``,
@@ -959,11 +1098,12 @@ function renderReport(report: ProfileReport): string {
     `- **Host Node:** ${report.environment.hostNode}; load generator: Track 1 autocannon script.`,
     `- **Seed counts:** ${JSON.stringify(report.load.seedCounts ?? {})}`,
     `- **Profile duration:** ${report.runtime.durationSeconds ?? "not captured"} seconds; runtime samples: ${report.runtime.sampleCount ?? 0}.`,
-    `- **Load runner:** ${report.load.result}.${report.load.result === "completed" ? ` See [Track 1 load report](../load/profile-${PROFILE_TIMESTAMP}-${report.gitSha.slice(0, 7)}.md).` : ""}`,
+    `- **Load runner:** ${report.load.result}.${report.load.result === "completed" ? ` See [Track 1 load report](../load/profile-${PROFILE_LABEL}-${report.gitSha.slice(0, 7)}.md).` : ""}`,
     "",
     "## Runtime artifacts",
     "",
     `- CPU and heap: \`${report.runtime.cpuAndHeapProfiles}\``,
+    `- CPU analysis: [cpu-analysis.md](cpu-analysis.md)`,
     `- RAM, Event Loop Utilization and event-loop delay samples: \`${report.runtime.metricsFile}\` (one JSON object per second).`,
     `- I/O wait: ${report.runtime.ioWait}`,
     "",
@@ -1011,7 +1151,7 @@ function renderReport(report: ProfileReport): string {
     ...(report.comparison.scenarios?.length
       ? [
           "",
-          `Compared with [${report.comparison.previousProfile}](../${report.comparison.previousProfile}/report.md):`,
+          `Compared with [${report.comparison.previousProfile}](../${report.comparison.previousProfile}/report.md) (\`GET /version\`: \`${report.comparison.beforeVersionEndpoint ?? "n/a"}\` -> \`${report.comparison.afterVersionEndpoint ?? "n/a"}\`; source digest: \`${report.comparison.beforeSourceDigest ?? "n/a"}\` -> \`${report.comparison.afterSourceDigest ?? "n/a"}\`):`,
           "",
           "| Scenario | p95 before (ms) | p95 after (ms) | change | RPS before | RPS after | change | errors/timeouts before → after |",
           "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -1023,7 +1163,7 @@ function renderReport(report: ProfileReport): string {
       : [
           "- No before/after comparison is available yet. Preserve the current seed and workload for the next run.",
         ]),
-    "- The bracket read, user stats, and tournament listing are the highest-volume Track 1 routes and are the workload focus for this run; this is a workload selection, not a finding that any one is a measured bottleneck.",
+    "- Measured bottleneck ranking combining CPU profiles (`cpu-analysis.md`), PostgreSQL plans (`database/`), and Track 1 load-test latency/RPS is documented in `reports/profile/TRACK2_REPORT.md`.",
     "",
   ];
   if (report.error)

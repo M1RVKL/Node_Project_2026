@@ -1,10 +1,16 @@
 services:
   app:
+    build:
+      context: ${APP_BUILD_CONTEXT:-.}
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
     ports: !override
       - "3001:3000"
     environment:
       PROFILE_METRICS_PATH: /app/reports/profile/runtime-metrics.jsonl
+      PROFILE_EXTERNAL_METRICS: ${PROFILE_EXTERNAL_METRICS:-0}
       NODE_OPTIONS: >-
+        ${PROFILE_NODE_PRELOAD:-}
         --cpu-prof
         --cpu-prof-dir=/app/reports/profile/node
         --heap-prof
@@ -13,6 +19,10 @@ services:
       - type: bind
         source: ${PROFILE_OUTPUT_DIR:-./reports/profile}
         target: /app/reports/profile
+      - type: bind
+        source: ./scripts/externalRuntimeMetrics.cjs
+        target: /app/profiling-preload/externalRuntimeMetrics.cjs
+        read_only: true
     deploy:
       resources:
         limits:
