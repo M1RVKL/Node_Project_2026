@@ -1,3 +1,8 @@
+import {
+  RegistrationConflictError,
+  RegistrationNotFoundError,
+  RegistrationUnauthorizedError,
+} from "@node-project/registration";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -20,6 +25,34 @@ describe("mapToAppError", () => {
     expect(mapped.code).toBe("NOT_FOUND");
     expect(mapped.isOperational).toBe(true);
     expect(mapped.details).toEqual({ id: "p-1" });
+  });
+
+  it("maps RegistrationDomainError subclasses preserving statusCode, code, message, and details", () => {
+    const unauthorized = mapToAppError(
+      new RegistrationUnauthorizedError("Missing x-user-id header"),
+    );
+    expect(unauthorized).toBeInstanceOf(AppError);
+    expect(unauthorized.statusCode).toBe(401);
+    expect(unauthorized.code).toBe("UNAUTHORIZED");
+    expect(unauthorized.message).toBe("Missing x-user-id header");
+    expect(unauthorized.isOperational).toBe(true);
+
+    const notFound = mapToAppError(
+      new RegistrationNotFoundError("Tournament not found", {
+        tournamentId: "t-1",
+      }),
+    );
+    expect(notFound).toBeInstanceOf(NotFoundError);
+    expect(notFound.statusCode).toBe(404);
+    expect(notFound.code).toBe("NOT_FOUND");
+    expect(notFound.details).toEqual({ tournamentId: "t-1" });
+
+    const conflict = mapToAppError(
+      new RegistrationConflictError("Tournament has reached maximum capacity"),
+    );
+    expect(conflict).toBeInstanceOf(ConflictError);
+    expect(conflict.statusCode).toBe(409);
+    expect(conflict.code).toBe("CONFLICT");
   });
 
   it("maps a ZodError to ValidationError with issues in details", () => {

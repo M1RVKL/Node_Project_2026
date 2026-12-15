@@ -1,27 +1,45 @@
 import { randomUUID } from "node:crypto";
-import { NotFoundError } from "../shared/errors/AppError.js";
+import { RegistrationNotFoundError } from "./errors.js";
 import type {
+  Clock,
   CreateTournamentData,
+  IdGenerator,
+  InMemoryTournamentRepositoryDeps,
   Registration,
   Tournament,
   TournamentDetails,
   TournamentRepository,
   TournamentRuleCheck,
   TournamentStatus,
-} from "./repository.interface.js";
+} from "./ports.js";
+
+const DEFAULT_ID_GENERATOR: IdGenerator = {
+  nextId: () => randomUUID(),
+};
+
+const DEFAULT_CLOCK: Clock = {
+  now: () => new Date(),
+};
 
 export class InMemoryTournamentRepository implements TournamentRepository {
   private readonly tournaments = new Map<string, Tournament>();
   private readonly registrations = new Map<string, Registration[]>();
+  private readonly idGenerator: IdGenerator;
+  private readonly clock: Clock;
+
+  constructor(deps: InMemoryTournamentRepositoryDeps = {}) {
+    this.idGenerator = deps.idGenerator ?? DEFAULT_ID_GENERATOR;
+    this.clock = deps.clock ?? DEFAULT_CLOCK;
+  }
 
   public async create(data: CreateTournamentData): Promise<Tournament> {
     const tournament: Tournament = {
-      id: randomUUID(),
+      id: this.idGenerator.nextId(),
       title: data.title,
       maxPlayers: data.maxPlayers,
       currentPlayers: 0,
       status: "pending",
-      createdAt: new Date(),
+      createdAt: this.clock.now(),
     };
 
     this.tournaments.set(tournament.id, tournament);
@@ -75,14 +93,14 @@ export class InMemoryTournamentRepository implements TournamentRepository {
 
     validate(details);
     if (!tournament) {
-      throw new NotFoundError("Tournament not found");
+      throw new RegistrationNotFoundError("Tournament not found");
     }
 
     const registration: Registration = {
-      id: randomUUID(),
+      id: this.idGenerator.nextId(),
       tournamentId,
       userId,
-      registeredAt: new Date(),
+      registeredAt: this.clock.now(),
     };
 
     list.push(registration);
@@ -105,12 +123,12 @@ export class InMemoryTournamentRepository implements TournamentRepository {
 
     validate(details);
     if (!tournament) {
-      throw new NotFoundError("Tournament not found");
+      throw new RegistrationNotFoundError("Tournament not found");
     }
 
     const index = list.findIndex((item) => item.userId === userId);
     if (index === -1) {
-      throw new NotFoundError("Registration not found");
+      throw new RegistrationNotFoundError("Registration not found");
     }
 
     list.splice(index, 1);

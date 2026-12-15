@@ -1,3 +1,4 @@
+import { RegistrationDomainError } from "@node-project/registration";
 import {
   AppError,
   ConflictError,
@@ -94,6 +95,22 @@ function isFastifyClientError(error: unknown): error is FastifyClientError {
 export function mapToAppError(error: unknown): AppError {
   if (error instanceof AppError) {
     return error;
+  }
+
+  if (error instanceof RegistrationDomainError) {
+    if (error.statusCode === 404 && error.code === "NOT_FOUND") {
+      return new NotFoundError(error.message, error.details);
+    }
+    if (error.statusCode === 409 && error.code === "CONFLICT") {
+      return new ConflictError(error.message, error.details);
+    }
+    return new AppError(
+      error.message,
+      error.statusCode,
+      error.code,
+      true,
+      error.details,
+    );
   }
 
   if (isZodLikeError(error)) {

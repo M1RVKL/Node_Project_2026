@@ -1,26 +1,39 @@
-import { requestContext } from "../shared/context.js";
 import {
-  AppError,
-  ConflictError,
-  NotFoundError,
-} from "../shared/errors/AppError.js";
-import { logger } from "../shared/logger.js";
+  RegistrationConflictError,
+  RegistrationNotFoundError,
+  RegistrationUnauthorizedError,
+} from "./errors.js";
 import type {
   Registration,
+  RegistrationLogger,
+  RegistrationUserContext,
   Tournament,
   TournamentDetails,
   TournamentRepository,
+  TournamentServiceDeps,
   TournamentStatus,
-} from "./repository.interface.js";
+} from "./ports.js";
 import { type CreateTournamentInput, userIdSchema } from "./schemas.js";
 
+const NOOP_LOGGER: RegistrationLogger = {
+  info: () => undefined,
+};
+
 export class TournamentService {
-  constructor(private readonly repository: TournamentRepository) {}
+  private readonly repository: TournamentRepository;
+  private readonly userContext: RegistrationUserContext;
+  private readonly logger: RegistrationLogger;
+
+  constructor(deps: TournamentServiceDeps) {
+    this.repository = deps.repository;
+    this.userContext = deps.userContext;
+    this.logger = deps.logger ?? NOOP_LOGGER;
+  }
 
   private requireUserId(): string {
-    const rawUserId = requestContext.getStore()?.userId;
+    const rawUserId = this.userContext.getCurrentUserId();
     if (!rawUserId) {
-      throw new AppError("Missing x-user-id header", 401, "UNAUTHORIZED");
+      throw new RegistrationUnauthorizedError("Missing x-user-id header");
     }
     return userIdSchema.parse(rawUserId);
   }
@@ -33,7 +46,7 @@ export class TournamentService {
       maxPlayers: input.maxPlayers,
     });
 
-    logger.info(
+    this.logger.info(
       { tournamentId: tournament.id, maxPlayers: tournament.maxPlayers },
       "Tournament created",
     );
@@ -50,7 +63,9 @@ export class TournamentService {
   public async getTournamentById(id: string): Promise<TournamentDetails> {
     const tournament = await this.repository.findById(id);
     if (!tournament) {
-      throw new NotFoundError("Tournament not found", { tournamentId: id });
+      throw new RegistrationNotFoundError("Tournament not found", {
+        tournamentId: id,
+      });
     }
 
     return tournament;
@@ -64,23 +79,29 @@ export class TournamentService {
       userId,
       (tournament) => {
         if (!tournament) {
-          throw new NotFoundError("Tournament not found", { tournamentId });
+          throw new RegistrationNotFoundError("Tournament not found", {
+            tournamentId,
+          });
         }
         if (tournament.status !== "pending") {
-          throw new ConflictError("Registration is closed for this tournament");
+          throw new RegistrationConflictError(
+            "Registration is closed for this tournament",
+          );
         }
         if (tournament.registrations.some((item) => item.userId === userId)) {
-          throw new ConflictError(
+          throw new RegistrationConflictError(
             "User is already registered for this tournament",
           );
         }
         if (tournament.currentPlayers >= tournament.maxPlayers) {
-          throw new ConflictError("Tournament has reached maximum capacity");
+          throw new RegistrationConflictError(
+            "Tournament has reached maximum capacity",
+          );
         }
       },
     );
 
-    logger.info(
+    this.logger.info(
       { tournamentId, registrationId: registration.id },
       "Player registered for tournament",
     );
@@ -96,15 +117,17 @@ export class TournamentService {
       userId,
       (tournament) => {
         if (!tournament) {
-          throw new NotFoundError("Tournament not found", { tournamentId });
+          throw new RegistrationNotFoundError("Tournament not found", {
+            tournamentId,
+          });
         }
         if (tournament.status !== "pending") {
-          throw new ConflictError(
+          throw new RegistrationConflictError(
             "Cannot cancel registration when tournament is not pending",
           );
         }
         if (!tournament.registrations.some((item) => item.userId === userId)) {
-          throw new NotFoundError("Registration not found", {
+          throw new RegistrationNotFoundError("Registration not found", {
             tournamentId,
             userId,
           });
@@ -112,6 +135,6 @@ export class TournamentService {
       },
     );
 
-    logger.info({ tournamentId }, "Player registration cancelled");
+    this.logger.info({ tournamentId }, "Player registration cancelled");
   }
 }

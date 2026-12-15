@@ -1,53 +1,56 @@
-# ADR-Zhmudenko-004: Винесення доменного модуля у локальну бібліотеку (`npm workspaces`), чистий DI та контроль архітектурних меж
+# ADR-Zhmudenko-004: Винесення модуля `registration` у локальну бібліотеку `@node-project/registration` (`npm workspaces`), чистий DI та контроль архітектурних меж
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Author:** Даніїл Жмуденко
-- **Target Module:** `TBD (після baseline Треків 1–2)` (кандидати з `src/`: `bracket`, `match`, `registration`, `rules-engine`, `users`)
+- **Target Module:** `registration` → пакет `@node-project/registration` (`packages/registration/`)
+- **Baseline Reference:** комміт `703a4f3` (`GET /tournaments`: p95 = 90.86 ms, 340.50 RPS; `mixed-workload` з 10% `POST /tournaments/:id/register`: p99 = 127.90 ms)
 - **Related Documents:** `specs/lab5-library-di-spec.md`, `standards/adr/zhmudenko002.md`, `standards/adr/zhmudenko003.md`
 
 ---
 
 ## Context
 
-У поточній архітектурі **Tournament Platform** (`Node.js` + `TypeScript` (`NodeNext`/CommonJS) + `Fastify` + `Prisma` + `PostgreSQL`) усі доменні модулі (`bracket`, `match`, `registration`, `rules-engine`, `users`) розташовані поруч із транспортним і інфраструктурним кодом у кореневій директорії `src/`.
+У початковій архітектурі **Tournament Platform** (`Node.js` + `TypeScript` (`NodeNext`/CommonJS) + `Fastify` + `Prisma` + `PostgreSQL`) усі доменні модулі (`bracket`, `match`, `registration`, `rules-engine`, `users`) розташовувалися поруч із транспортним і інфраструктурним кодом у кореневій директорії `src/`.
 
-У межах Лабораторної роботи №5 (Трек 3) після отримання результатів базового навантажувального тестування та профайлінгу (Треки 1–2) буде визначено найбільш вразливий або критичний доменний модуль (`TBD (після baseline Треків 1–2)`). Цей модуль потрібно відокремити у незалежну TypeScript-бібліотеку з чистим Dependency Injection (DI), чітким публічним контрактом та автоматизованим контролем відсутності інфраструктурних витоків.
+За результатами базового навантажувального тестування та профайлінгу Треків 1–2 (комміт `703a4f3`) найгарячішим і найбільш чутливим до навантаження та конкурентних записів виявився модуль **`registration`**:
+- `GET /tournaments`: `p95 = 90.86 ms`, `340.50 RPS`;
+- `mixed-workload` (10% `POST /tournaments/:id/register`): `p99 = 127.90 ms`.
 
-На етапі Хвилі 1 (до точки синхронізації результатів Треків 1–2) необхідно зафіксувати архітектурний дизайн меж бібліотеки, механізм ін’єкції залежностей, автоматичні guardrails у лінтері та спосіб пакування, сумісний із чинним CI, Vitest та multi-stage `Dockerfile`.
+Модуль `registration` було обрано як цільовий для винесення у незалежну локальну TypeScript-бібліотеку `@node-project/registration` (`packages/registration/`) із чистим Dependency Injection (DI), типізованим публічним контрактом та автоматизованим контролем відсутності інфраструктурних витоків.
 
 ---
 
 ## Decision Drivers
 
-1. **Zero Infrastructure Leakage:** винесений модуль не повинен залежати від `Prisma` (`@prisma/client`, `prisma`), `Fastify`, `pino`, змінних середовища `process.env` або внутрішніх файлів кореневого `src/`.
-2. **Чистий Dependency Injection та тестованість:** доменна логіка має запускатися та тестуватися ізольованими unit-тестами на in-memory/mock-реалізаціях без PostgreSQL, HTTP-сервера або глобального стану.
-3. **Явний публічний контракт:** основний застосунок у `src/` повинен взаємодіяти з модулем виключно через публічну точку входу пакета (`index.ts`), без глибоких імпортів внутрішньої структури.
+1. **Zero Infrastructure Leakage:** винесений пакет `@node-project/registration` не повинен залежати від `Prisma` (`@prisma/client`, `prisma`), `Fastify`, `pino`, змінних середовища `process.env` або внутрішніх файлів кореневого `src/`.
+2. **Чистий Dependency Injection та тестованість:** `TournamentService` та доменні правила реєстрації мають запускатися й тестуватися ізольованими unit-тестами на in-memory/mock-реалізаціях без PostgreSQL, HTTP-сервера або `AsyncLocalStorage` (`requestContext`).
+3. **Явний публічний контракт:** основний застосунок у `src/` (зокрема адаптери `src/registration/postgres.repository.ts`, `src/registration/routes.ts`, композиційний корінь `src/app.ts` та `src/shared/errors/errorMapper.ts`) має імпортувати модуль виключно з `"@node-project/registration"`, без глибоких імпортів внутрішніх файлів.
 4. **Автоматичний контроль меж у CI:** порушення архітектурної ізоляції має блокуватися автоматично на рівні `eslint` (локально, у `lint-staged` та в GitHub Actions), а не лише під час ручного code review.
-5. **Сумісність із поточним стеком:** збереження CommonJS/`NodeNext` (без додавання `"type": "module"` у кореневий `package.json`), безперебійна робота `tsc`, `Vitest`, `Playwright`, `Stryker` та multi-stage `Dockerfile` (як у Хвилі 1 без пакетів, так і після додавання `packages/<target-module>/`).
+5. **100% сумісність HTTP-контрактів і поточного стеку:** збереження CommonJS/`NodeNext` (без додавання `"type": "module"` у кореневий або пакетний `package.json`), незмінні маршрути (`/tournaments`, `/tournaments/:id`, `/tournaments/:id/register`), статус-коди (`201`, `200`, `204`, `400`, `401`, `404`, `409`) та формат JSON-помилок; повна сумісність із `tsc`, `Vitest`, `Playwright`, `Stryker` та multi-stage `Dockerfile`.
 6. **Швидкість ітерацій без зайвого overhead релізів:** можливість змінювати бібліотеку та адаптери в межах одного PR без публікації проміжних версій у зовнішній реєстр.
 
 ---
 
 ## Considered Options
 
-### Варіант 1: Локальний `npm workspaces` (`packages/<target-module>/`) — **обраний**
+### Варіант 1: Локальний `npm workspaces` (`packages/registration/` → `@node-project/registration`) — **обраний**
 
-Винесення цільового модуля в окремий workspace-пакет у директорії `packages/<target-module>/` із власним `package.json`, `tsconfig.json`, точкою входу `src/index.ts` та збіркою у `dist/`.
+Винесення цільового модуля в окремий workspace-пакет у директорії `packages/registration/` із власним `package.json`, `tsconfig.json`, єдиною публічною точкою входу `src/index.ts` та збіркою у `dist/`.
 
 - **Плюси:**
-  - Фізичне розділення залежностей (окремий `package.json` не декларує `@prisma/client`, `fastify`, `pino`).
-  - Природний публічний контракт через `main`/`types`/`exports` у `package.json` — застосунок імпортує пакет за назвою workspace, а не відносними шляхами.
+  - Фізичне розділення залежностей: `packages/registration/package.json` декларує лише `zod` (жодних `@prisma/client`, `prisma`, `fastify`, `pino`).
+  - Природний публічний контракт через `main`/`types`/`exports` у `package.json` — застосунок імпортує пакет виключно за іменем `"@node-project/registration"`.
   - Вбудована підтримка у `npm` без сторонніх інструментів (Turborepo/Lerna/Nx не потрібні на поточному масштабі).
   - Атомарні зміни бібліотеки та адаптерів у межах одного репозиторію та одного PR.
-  - Прозоре підключення ESLint-правил для області `packages/**/*.ts` та підтримка multi-stage `Dockerfile`.
+  - Прозоре підключення ESLint-правил для області `packages/**/*.ts` та сумісність із multi-stage `Dockerfile`.
 - **Мінуси:**
-  - Потребує адаптації `package.json` (`workspaces`, послідовна збірка `build`, `format:check`, `lint-staged`) та `Dockerfile` (копіювання `packages/` до `npm ci` та у `production`-стейдж для збереження workspace-симлінків у `node_modules/`).
-  - Потребує уважного узгодження налаштувань `tsconfig` (`NodeNext`/CommonJS) між коренем і пакетом.
+  - Потребує адаптації `package.json` (`workspaces`, послідовна збірка `build`, `format:check`, `lint-staged`), `vitest.config.ts` та `Dockerfile` (копіювання `packages/` до `npm ci` та у `production`-стейдж для збереження workspace-симлінків у `node_modules/`).
+  - Потребує синхронізації `package-lock.json` та узгодження налаштувань `tsconfig` (`NodeNext`/CommonJS) між коренем і пакетом.
 
 ### Варіант 2: Внутрішня папка у `src/` (логічний модуль у межах кореневого пакета)
 
-Залишити модуль у `src/<target-module>/` і обмежити імпорти лише правилами ESLint та конвенціями структури.
+Залишити модуль у `src/registration/` і обмежити імпорти лише правилами ESLint та конвенціями структури.
 
 - **Плюси:**
   - Нульові зміни у `package.json`, `Dockerfile` та конвеєрі збірки `tsc`.
@@ -73,36 +76,45 @@
 
 ## Decision
 
-Обрано **Варіант 1 — локальний `npm workspaces` (`packages/<target-module>/`)** у поєднанні з **чистим Dependency Injection** та **автоматизованим контролем архітектурних меж через ESLint**.
+Обрано **Варіант 1 — локальний `npm workspaces` (`packages/registration/` → `@node-project/registration`)** у поєднанні з **чистим Dependency Injection** та **автоматизованим контролем архітектурних меж через ESLint**.
 
-### 1. Межі бібліотеки та структура workspace
+### 1. Межі бібліотеки та публічний контракт (`@node-project/registration`)
 
-- Кореневий `package.json` декларує `"workspaces": ["packages/*"]` без додавання `"type": "module"` (зберігається сумісність із CommonJS/`NodeNext`).
-- Цільовий модуль (`TBD (після baseline Треків 1–2)`) буде розміщено у `packages/<target-module>/` із власним `package.json`, `tsconfig.json` та єдиною публічною точкою входу `packages/<target-module>/src/index.ts`.
-- Основний застосунок у `src/` виступає композиційним коренем (composition root): імпортує бібліотеку виключно за іменем workspace-пакета та надає конкретні адаптери (Prisma-репозиторії, Fastify-роути, `pino`-логер, конфіг із `process.env`).
-- Кореневий скрипт `build` виконує збірку workspace-пакетів (`npm run build --workspaces --if-present`, коли пакети присутні) перед запуском кореневого `tsc`.
+- Кореневий `package.json` декларує `"workspaces": ["packages/*"]` і залежність `"@node-project/registration": "1.0.0"` без додавання `"type": "module"` (зберігається CommonJS/`NodeNext`).
+- Пакет `packages/registration/` експортує єдиний публічний контракт через `packages/registration/src/index.ts` (`exports["."] → dist/index.js` + `dist/index.d.ts`):
+  - сервіс: `TournamentService`;
+  - in-memory сховище: `InMemoryTournamentRepository`;
+  - Zod-схеми та типи валідації: `tournamentStatusSchema`, `createTournamentBodySchema`, `listTournamentsQuerySchema`, `tournamentIdParamsSchema`, `userIdSchema`, `CreateTournamentInput`, `ListTournamentsQuery`;
+  - власну ієрархію доменних помилок (без залежності від `AppError`): `RegistrationDomainError`, `RegistrationUnauthorizedError` (401 / `UNAUTHORIZED`), `RegistrationNotFoundError` (404 / `NOT_FOUND`), `RegistrationConflictError` (409 / `CONFLICT`);
+  - усі публічні типи та DI-порти.
+- У `src/registration/` залишено виключно інфраструктурні адаптери: `postgres.repository.ts` (Prisma + `SELECT ... FOR UPDATE`), `routes.ts` (Fastify), інтеграційні тести `registration.integration.spec.ts` та `README.md`.
+- У `src/shared/errors/errorMapper.ts` реалізовано мапінг `RegistrationDomainError` у відповідний `AppError` (`NotFoundError`, `ConflictError`, `AppError` 401/інші), що гарантує 100% збереження HTTP статус-кодів і формату JSON-відповідей.
 
-### 2. Дизайн чистого Dependency Injection
+### 2. Фінальний дизайн чистого Dependency Injection (DI-порти)
 
-- Уся доменна логіка та сервіси бібліотеки залежать виключно від TypeScript-інтерфейсів (портів), описаних усередині пакета:
-  - інтерфейси сховища/репозиторіїв (`*Repository`);
-  - інтерфейс логера (`Logger`);
-  - детерміновані провайдери системних залежностей за потреби (`Clock`, `IdGenerator`);
-  - типізований об’єкт конфігурації (`Config`), переданий явно, без читання `process.env`.
-- Залежності ін’єктуються через конструктор класу або фабричну функцію (`create<Module>Service(deps)`), без глобальних синглтонів та без важких DI-контейнерів/декораторів (`reflect-metadata`).
+Уся доменна логіка залежить виключно від TypeScript-інтерфейсів, описаних у `packages/registration/src/ports.ts`:
+
+- `TournamentRepository` — порт персистенції турнірів і транзакційної реєстрації/скасування з передачею колбеку бізнес-правил `TournamentRuleCheck`.
+- `RegistrationUserContext` (`getCurrentUserId(): string | undefined`) — порт отримання поточного користувача без прив’язки до `AsyncLocalStorage` / HTTP-заголовків.
+- `RegistrationLogger` (`info(bindings: Record<string, unknown>, message: string): void`) — опціональний порт структурованого логування з безпечним no-op дефолтом.
+- `IdGenerator` (`nextId(): string`) та `Clock` (`now(): Date`) — опціональні порти детермінованої генерації ідентифікаторів та часу для `InMemoryTournamentRepository` (`InMemoryTournamentRepositoryDeps`).
+- `TournamentServiceDeps` (`{ repository, userContext, logger? }`) — єдиний об’єкт залежностей конструктора `TournamentService`.
+
+У композиційному корені `src/app.ts` залежності зв’язуються явно: передається `InMemoryTournamentRepository` або `PostgresTournamentRepository`, адаптер `logger` поверх `pino` та `userContext: { getCurrentUserId: () => requestContext.getStore()?.userId }`.
 
 ### 3. Автоматизований контроль меж через ESLint
 
 - У `eslint.config.mjs` додано `"packages/*/dist/**"` до `ignores` та окремий блок правил для `files: ["packages/**/*.ts"]`:
-  - `no-restricted-imports`: забороняє імпорти `@prisma/client`, `prisma`, `fastify`, `pino`, їхніх підмодулів (`@prisma/*`, `prisma/*`, `fastify/*`, `pino/*`), а також відносних шляхів, що виходять у кореневий `src/` (`../../src/**`, `../../../src/**` тощо).
+  - `no-restricted-imports`: забороняє імпорти `@prisma/client`, `prisma`, `fastify`, `pino`, їхніх підмодулів (`@prisma/client/*`, `prisma/*`, `fastify/*`, `pino/*`), а також відносних шляхів, що виходять у кореневий `src/` (`^(\.\./){2,}src(/|$)`).
   - `no-restricted-properties`: забороняє пряме звернення до `process.env`.
-- `format:check` та `lint-staged` розширено на `"packages/**/*.ts"` без помилок за відсутності файлів у Хвилі 1.
+- `format:check`, `lint-staged` та `vitest.config.ts` охоплюють `packages/**/*.ts` та `packages/*/src/**/*.unit.spec.ts`.
 
 ### 4. Сумісність із Docker та CI
 
 - У multi-stage `Dockerfile`:
-  - на стадії `build` директорія `packages/` копіюється до `RUN npm ci --no-audit --no-fund`, щоб `npm ci` коректно лінкував workspace-пакети;
-  - на стадії `production` виконується `COPY --from=build --chown=node:node /app/packages ./packages`, щоб workspace-симлінки в `/app/node_modules/` коректно резолвилися під час runtime.
+  - на стадії `build` директорія `packages/` копіюється до `RUN npm ci --no-audit --no-fund`, щоб `npm ci` коректно створював workspace-симлінки;
+  - `npm run build` спочатку компілює workspace-пакети (`packages/registration/dist`), а потім кореневий `src/` (`dist`);
+  - на стадії `production` виконується `COPY --from=build --chown=node:node /app/packages ./packages`, щоб workspace-симлінки в `/app/node_modules/@node-project/registration` коректно резолвилися під час runtime.
 
 ---
 
@@ -110,14 +122,13 @@
 
 ### Позитивні
 
-- **Гарантована ізоляція домену:** будь-яка спроба імпортувати Prisma/Fastify/pino, вийти у `src/` або прочитати `process.env` усередині `packages/` миттєво блокується ESLint локально та в CI.
-- **Швидкі й детерміновані unit-тести:** винесений модуль тестується без підняття PostgreSQL чи HTTP-сервера, що спрощує покриття та mutation testing (`Stryker`).
-- **Готовність до Хвилі 2:** інфраструктура `npm workspaces`, `eslint`, `prettier`, `lint-staged` і `Dockerfile` працює вже зараз (при порожній `packages/`) і не потребуватиме переробки після вибору цільового модуля за результатами baseline Треків 1–2.
-- **Прозорість для майбутнього рефакторингу:** за потреби локальний workspace-пакет можна пізніше опублікувати у зовнішній реєстр без зміни коду бібліотеки чи її інтерфейсів.
+- **Гарантована ізоляція домену:** спроба імпортувати Prisma, Fastify, pino, вийти у `src/` або прочитати `process.env` усередині `packages/registration/` миттєво блокується ESLint локально та в CI.
+- **Швидкі й детерміновані unit-тести:** `packages/registration/src/*.unit.spec.ts` перевіряють схеми, бізнес-правила та повний життєвий цикл `TournamentService` + `InMemoryTournamentRepository` (з ін’єкцією `IdGenerator`/`Clock`) без PostgreSQL, Fastify та `requestContext`.
+- **Чистий композиційний корінь:** `src/app.ts` явно збирає інфраструктурні адаптери та ін’єктує їх у бібліотеку; HTTP-контракти та формат помилок залишилися на 100% сумісними з існуючими інтеграційними й E2E-тестами.
+- **Готовність до масштабування:** за потреби `@node-project/registration` можна винести в окремий репозиторій або опублікувати у реєстр без зміни коду бібліотеки чи її DI-інтерфейсів.
 
 ### Негативні та ризики
 
-- **Додатковий рівень індирекції:** поява інтерфейсів портів та окремих адаптерів у `src/` додає трохи boilerplate-коду для простого CRUD.
-- **Двокрокова збірка:** спершу компілюються пакети у `packages/*/dist`, а потім кореневий `src/`; розробники повинні запускати `npm run build` (а не лише `tsc`) після змін у публічному контракті бібліотеки.
-- **Увага до `package-lock.json` у Хвилі 2:** при створенні `packages/<target-module>/package.json` обов’язково оновити кореневий `package-lock.json` (`npm install`), щоб `npm ci` у CI та `Dockerfile` залишався синхронізованим.
-- **Перегляд статусу ADR:** після вибору цільового модуля за результатами baseline Треків 1–2 цей документ має бути оновлений (замінити `TBD` на конкретний модуль, зафіксувати його публічні контракти та перевести статус із `Proposed` у `Accepted`).
+- **Додатковий шар мапінгу помилок:** відокремлення `RegistrationDomainError` від `AppError` вимагає явного мапінгу в `src/shared/errors/errorMapper.ts` (покрито unit-тестами у `errorMapper.unit.spec.ts`).
+- **Двокрокова збірка (`build:workspaces` → `tsc`):** кореневий `tsc` покладається на згенеровані типи `packages/registration/dist/index.d.ts`, тому перед кореневою перевіркою типів (`tsc --noEmit`) у чистому середовищі має виконуватися збірка workspace-пакета (`npm run build:workspaces` або `npm run build`).
+- **Синхронізація lockfile:** будь-які зміни залежностей у `packages/registration/package.json` потребують оновлення кореневого `package-lock.json` (`npm install`) для коректної роботи `npm ci` у CI та `Dockerfile`.

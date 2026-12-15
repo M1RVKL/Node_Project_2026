@@ -1,18 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
-import { requestContext } from "../shared/context.js";
 import {
-  AppError,
-  ConflictError,
-  NotFoundError,
-} from "../shared/errors/AppError.js";
-import { logger } from "../shared/logger.js";
+  RegistrationConflictError,
+  RegistrationDomainError,
+  RegistrationNotFoundError,
+  RegistrationUnauthorizedError,
+} from "./errors.js";
+import { InMemoryTournamentRepository } from "./inMemory.repository.js";
 import type {
   Registration,
+  RegistrationLogger,
+  RegistrationUserContext,
   Tournament,
   TournamentDetails,
   TournamentRepository,
-} from "./repository.interface.js";
+} from "./ports.js";
 import { TournamentService } from "./service.js";
 
 const TOURNAMENT_ID = "11111111-1111-4111-8111-111111111111";
@@ -64,16 +66,9 @@ function createMockRepository() {
   };
 }
 
-function runWithUser<T>(
-  userId: string | undefined,
-  fn: () => Promise<T>,
-): Promise<T> {
-  return requestContext.run({ businessProcessId: "bp-unit-test", userId }, fn);
-}
-
-async function expectAppError(
+async function expectDomainError(
   promise: Promise<unknown>,
-  errorClass: new (...args: never[]) => AppError,
+  errorClass: new (...args: never[]) => RegistrationDomainError,
   expected: {
     message: string;
     statusCode?: number;
@@ -90,18 +85,33 @@ async function expectAppError(
   }
 }
 
-describe("TournamentService", () => {
+describe("TournamentService (pure DI)", () => {
   let repo: ReturnType<typeof createMockRepository>;
+  let currentUserId: string | undefined;
+  let userContext: RegistrationUserContext;
+  let logger: RegistrationLogger & {
+    info: ReturnType<typeof vi.fn<RegistrationLogger["info"]>>;
+  };
   let service: TournamentService;
 
   beforeEach(() => {
     repo = createMockRepository();
-    service = new TournamentService(repo);
-    vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    currentUserId = undefined;
+    userContext = {
+      getCurrentUserId: () => currentUserId,
+    };
+    logger = {
+      info: vi.fn<RegistrationLogger["info"]>(),
+    };
+    service = new TournamentService({
+      repository: repo,
+      userContext,
+      logger,
+    });
   });
 
   describe("createTournament", () => {
-    it("creates a tournament via repository and returns it", async () => {
+    it("creates a tournament via repository, logs event, and returns it", async () => {
       const created = makeTournament({ currentPlayers: 0 });
       repo.create.mockResolvedValue(created);
 
@@ -114,7 +124,27 @@ describe("TournamentService", () => {
         title: "Winter Cup",
         maxPlayers: 4,
       });
+      expect(logger.info).toHaveBeenCalledWith(
+        { tournamentId: created.id, maxPlayers: created.maxPlayers },
+        "Tournament created",
+      );
       expect(result).toEqual(created);
+    });
+
+    it("works safely with the default no-op logger when logger is omitted", async () => {
+      const created = makeTournament({ currentPlayers: 0 });
+      repo.create.mockResolvedValue(created);
+      const serviceWithoutLogger = new TournamentService({
+        repository: repo,
+        userContext,
+      });
+
+      await expect(
+        serviceWithoutLogger.createTournament({
+          title: "Winter Cup",
+          maxPlayers: 4,
+        }),
+      ).resolves.toEqual(created);
     });
   });
 
@@ -141,14 +171,16 @@ describe("TournamentService", () => {
       expect(result).toEqual(details);
     });
 
-    it("throws NotFoundError with details when tournament does not exist", async () => {
+    it("throws RegistrationNotFoundError with details when tournament does not exist", async () => {
       repo.findById.mockResolvedValue(null);
 
-      await expectAppError(
+      await expectDomainError(
         service.getTournamentById(TOURNAMENT_ID),
-        NotFoundError,
+        RegistrationNotFoundError,
         {
           message: "Tournament not found",
+          statusCode: 404,
+          code: "NOT_FOUND",
           details: { tournamentId: TOURNAMENT_ID },
         },
       );
@@ -156,19 +188,10 @@ describe("TournamentService", () => {
   });
 
   describe("registerPlayer", () => {
-    it("throws UNAUTHORIZED AppError when request context is missing", async () => {
-      await expectAppError(service.registerPlayer(TOURNAMENT_ID), AppError, {
-        message: "Missing x-user-id header",
-        statusCode: 401,
-        code: "UNAUTHORIZED",
-      });
-      expect(repo.registerPlayer).not.toHaveBeenCalled();
-    });
-
-    it("throws UNAUTHORIZED AppError when userId is missing in context", async () => {
-      await expectAppError(
-        runWithUser(undefined, () => service.registerPlayer(TOURNAMENT_ID)),
-        AppError,
+    it("throws RegistrationUnauthorizedError when userId is missing in context", async () => {
+      await expectDomainError(
+        service.registerPlayer(TOURNAMENT_ID),
+        RegistrationUnauthorizedError,
         {
           message: "Missing x-user-id header",
           statusCode: 401,
@@ -179,15 +202,16 @@ describe("TournamentService", () => {
     });
 
     it("throws ZodError when userId is not a valid UUID", async () => {
-      await expect(
-        runWithUser("invalid-uuid", () =>
-          service.registerPlayer(TOURNAMENT_ID),
-        ),
-      ).rejects.toThrow(ZodError);
+      currentUserId = "invalid-uuid";
+
+      await expect(service.registerPlayer(TOURNAMENT_ID)).rejects.toThrow(
+        ZodError,
+      );
       expect(repo.registerPlayer).not.toHaveBeenCalled();
     });
 
-    it("throws NotFoundError with tournamentId when tournament is missing during validation", async () => {
+    it("throws RegistrationNotFoundError with tournamentId when tournament is missing during validation", async () => {
+      currentUserId = USER_ID;
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
           validate(null);
@@ -195,17 +219,20 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-        NotFoundError,
+      await expectDomainError(
+        service.registerPlayer(TOURNAMENT_ID),
+        RegistrationNotFoundError,
         {
           message: "Tournament not found",
+          statusCode: 404,
+          code: "NOT_FOUND",
           details: { tournamentId: TOURNAMENT_ID },
         },
       );
     });
 
-    it("throws ConflictError when tournament status is not pending", async () => {
+    it("throws RegistrationConflictError when tournament status is not pending", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({ status: "active" });
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
@@ -214,16 +241,19 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-        ConflictError,
+      await expectDomainError(
+        service.registerPlayer(TOURNAMENT_ID),
+        RegistrationConflictError,
         {
           message: "Registration is closed for this tournament",
+          statusCode: 409,
+          code: "CONFLICT",
         },
       );
     });
 
-    it("throws ConflictError when user is already registered among multiple players", async () => {
+    it("throws RegistrationConflictError when user is already registered among multiple players", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({
         currentPlayers: 2,
         registrations: [
@@ -238,16 +268,19 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-        ConflictError,
+      await expectDomainError(
+        service.registerPlayer(TOURNAMENT_ID),
+        RegistrationConflictError,
         {
           message: "User is already registered for this tournament",
+          statusCode: 409,
+          code: "CONFLICT",
         },
       );
     });
 
-    it("throws ConflictError when currentPlayers equals maxPlayers (exact capacity boundary)", async () => {
+    it("throws RegistrationConflictError when currentPlayers equals maxPlayers (exact capacity boundary)", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({ currentPlayers: 4, maxPlayers: 4 });
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
@@ -256,16 +289,19 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.registerPlayer(TOURNAMENT_ID)),
-        ConflictError,
+      await expectDomainError(
+        service.registerPlayer(TOURNAMENT_ID),
+        RegistrationConflictError,
         {
           message: "Tournament has reached maximum capacity",
+          statusCode: 409,
+          code: "CONFLICT",
         },
       );
     });
 
-    it("registers player on the last available slot (maxPlayers - 1)", async () => {
+    it("registers player on the last available slot (maxPlayers - 1) and logs event", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({ currentPlayers: 3, maxPlayers: 4 });
       repo.registerPlayer.mockImplementation(
         async (tournamentId, userId, validate) => {
@@ -274,20 +310,22 @@ describe("TournamentService", () => {
         },
       );
 
-      const registration = await runWithUser(USER_ID, () =>
-        service.registerPlayer(TOURNAMENT_ID),
-      );
+      const registration = await service.registerPlayer(TOURNAMENT_ID);
 
       expect(registration.tournamentId).toBe(TOURNAMENT_ID);
       expect(registration.userId).toBe(USER_ID);
+      expect(logger.info).toHaveBeenCalledWith(
+        { tournamentId: TOURNAMENT_ID, registrationId: registration.id },
+        "Player registered for tournament",
+      );
     });
   });
 
   describe("cancelRegistration", () => {
-    it("throws UNAUTHORIZED AppError when userId is missing", async () => {
-      await expectAppError(
-        runWithUser(undefined, () => service.cancelRegistration(TOURNAMENT_ID)),
-        AppError,
+    it("throws RegistrationUnauthorizedError when userId is missing", async () => {
+      await expectDomainError(
+        service.cancelRegistration(TOURNAMENT_ID),
+        RegistrationUnauthorizedError,
         {
           message: "Missing x-user-id header",
           statusCode: 401,
@@ -297,7 +335,8 @@ describe("TournamentService", () => {
       expect(repo.cancelRegistration).not.toHaveBeenCalled();
     });
 
-    it("throws NotFoundError with tournamentId when tournament does not exist", async () => {
+    it("throws RegistrationNotFoundError with tournamentId when tournament does not exist", async () => {
+      currentUserId = USER_ID;
       repo.cancelRegistration.mockImplementation(
         async (tournamentId, userId, validate) => {
           expect(tournamentId).toBe(TOURNAMENT_ID);
@@ -306,17 +345,20 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
-        NotFoundError,
+      await expectDomainError(
+        service.cancelRegistration(TOURNAMENT_ID),
+        RegistrationNotFoundError,
         {
           message: "Tournament not found",
+          statusCode: 404,
+          code: "NOT_FOUND",
           details: { tournamentId: TOURNAMENT_ID },
         },
       );
     });
 
-    it("throws ConflictError when tournament is not pending", async () => {
+    it("throws RegistrationConflictError when tournament is not pending", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({ status: "completed" });
       repo.cancelRegistration.mockImplementation(
         async (tournamentId, userId, validate) => {
@@ -326,16 +368,19 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
-        ConflictError,
+      await expectDomainError(
+        service.cancelRegistration(TOURNAMENT_ID),
+        RegistrationConflictError,
         {
           message: "Cannot cancel registration when tournament is not pending",
+          statusCode: 409,
+          code: "CONFLICT",
         },
       );
     });
 
-    it("throws NotFoundError with details when user is not registered", async () => {
+    it("throws RegistrationNotFoundError with details when user is not registered", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({
         registrations: [makeRegistration({ userId: OTHER_USER_ID })],
       });
@@ -347,17 +392,20 @@ describe("TournamentService", () => {
         },
       );
 
-      await expectAppError(
-        runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
-        NotFoundError,
+      await expectDomainError(
+        service.cancelRegistration(TOURNAMENT_ID),
+        RegistrationNotFoundError,
         {
           message: "Registration not found",
+          statusCode: 404,
+          code: "NOT_FOUND",
           details: { tournamentId: TOURNAMENT_ID, userId: USER_ID },
         },
       );
     });
 
-    it("cancels registration when multiple players are registered", async () => {
+    it("cancels registration when multiple players are registered and logs event", async () => {
+      currentUserId = USER_ID;
       const details = makeDetails({
         currentPlayers: 2,
         registrations: [
@@ -374,9 +422,81 @@ describe("TournamentService", () => {
       );
 
       await expect(
-        runWithUser(USER_ID, () => service.cancelRegistration(TOURNAMENT_ID)),
+        service.cancelRegistration(TOURNAMENT_ID),
       ).resolves.toBeUndefined();
       expect(repo.cancelRegistration).toHaveBeenCalledTimes(1);
+      expect(logger.info).toHaveBeenCalledWith(
+        { tournamentId: TOURNAMENT_ID },
+        "Player registration cancelled",
+      );
+    });
+  });
+
+  describe("isolated lifecycle with InMemoryTournamentRepository", () => {
+    it("executes full registration lifecycle with injected deterministic IDs and clock", async () => {
+      const ids = [TOURNAMENT_ID, REGISTRATION_ID, SECOND_REGISTRATION_ID];
+      let idCursor = 0;
+      let tick = 0;
+      let activeUser: string | undefined;
+
+      const inMemoryRepo = new InMemoryTournamentRepository({
+        idGenerator: {
+          nextId: () => ids[idCursor++] ?? SECOND_REGISTRATION_ID,
+        },
+        clock: {
+          now: () => new Date(NOW.getTime() + tick++ * 1000),
+        },
+      });
+
+      const inMemoryService = new TournamentService({
+        repository: inMemoryRepo,
+        userContext: { getCurrentUserId: () => activeUser },
+      });
+
+      const created = await inMemoryService.createTournament({
+        title: "DI Isolated Cup",
+        maxPlayers: 2,
+      });
+      expect(created.id).toBe(TOURNAMENT_ID);
+      expect(created.createdAt).toEqual(NOW);
+
+      activeUser = USER_ID;
+      const reg1 = await inMemoryService.registerPlayer(created.id);
+      expect(reg1.id).toBe(REGISTRATION_ID);
+
+      await expectDomainError(
+        inMemoryService.registerPlayer(created.id),
+        RegistrationConflictError,
+        {
+          message: "User is already registered for this tournament",
+          statusCode: 409,
+          code: "CONFLICT",
+        },
+      );
+
+      activeUser = OTHER_USER_ID;
+      const reg2 = await inMemoryService.registerPlayer(created.id);
+      expect(reg2.id).toBe(SECOND_REGISTRATION_ID);
+
+      const thirdUser = "66666666-6666-4666-8666-666666666666";
+      activeUser = thirdUser;
+      await expectDomainError(
+        inMemoryService.registerPlayer(created.id),
+        RegistrationConflictError,
+        {
+          message: "Tournament has reached maximum capacity",
+          statusCode: 409,
+          code: "CONFLICT",
+        },
+      );
+
+      activeUser = USER_ID;
+      await inMemoryService.cancelRegistration(created.id);
+
+      const details = await inMemoryService.getTournamentById(created.id);
+      expect(details.currentPlayers).toBe(1);
+      expect(details.registrations).toHaveLength(1);
+      expect(details.registrations[0]?.userId).toBe(OTHER_USER_ID);
     });
   });
 });
