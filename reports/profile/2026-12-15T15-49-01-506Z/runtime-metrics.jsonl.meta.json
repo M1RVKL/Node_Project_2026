@@ -1,0 +1,5 @@
+{
+  "samplingIntervalMs": 1000,
+  "ioWaitMeasurement": "Not available: Node.js runtime metrics do not expose process-level I/O wait. eventLoopIdleProxy is contextual only.",
+  "eventLoopIdleProxy": "1 - eventLoopUtilization; estimates time the event loop was idle and is not a direct I/O wait measurement."
+}
