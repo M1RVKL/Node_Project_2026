@@ -1,16 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { RegistrationNotFoundError } from "./errors.js";
-import type {
-  Clock,
-  CreateTournamentData,
-  IdGenerator,
-  InMemoryTournamentRepositoryDeps,
-  Registration,
-  Tournament,
-  TournamentDetails,
-  TournamentRepository,
-  TournamentRuleCheck,
-  TournamentStatus,
+import {
+  type Clock,
+  type CreateTournamentData,
+  DEFAULT_TOURNAMENTS_LIMIT,
+  type IdGenerator,
+  type InMemoryTournamentRepositoryDeps,
+  type ListTournamentsFilter,
+  type Registration,
+  type Tournament,
+  type TournamentDetails,
+  type TournamentRepository,
+  type TournamentRuleCheck,
 } from "./ports.js";
 
 const DEFAULT_ID_GENERATOR: IdGenerator = {
@@ -48,7 +49,10 @@ export class InMemoryTournamentRepository implements TournamentRepository {
     return { ...tournament };
   }
 
-  public async findAll(status?: TournamentStatus): Promise<Tournament[]> {
+  public async findAll(filter?: ListTournamentsFilter): Promise<Tournament[]> {
+    const status = filter?.status;
+    const limit = filter?.limit ?? DEFAULT_TOURNAMENTS_LIMIT;
+    const offset = filter?.offset ?? 0;
     const items: Tournament[] = [];
 
     for (const tournament of this.tournaments.values()) {
@@ -63,7 +67,9 @@ export class InMemoryTournamentRepository implements TournamentRepository {
       });
     }
 
-    return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return items
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(offset, offset + limit);
   }
 
   public async findById(id: string): Promise<TournamentDetails | null> {

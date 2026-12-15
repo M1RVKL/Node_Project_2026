@@ -7,13 +7,14 @@ import {
   RegistrationUnauthorizedError,
 } from "./errors.js";
 import { InMemoryTournamentRepository } from "./inMemory.repository.js";
-import type {
-  Registration,
-  RegistrationLogger,
-  RegistrationUserContext,
-  Tournament,
-  TournamentDetails,
-  TournamentRepository,
+import {
+  DEFAULT_TOURNAMENTS_LIMIT,
+  type Registration,
+  type RegistrationLogger,
+  type RegistrationUserContext,
+  type Tournament,
+  type TournamentDetails,
+  type TournamentRepository,
 } from "./ports.js";
 import { TournamentService } from "./service.js";
 
@@ -149,15 +150,43 @@ describe("TournamentService (pure DI)", () => {
   });
 
   describe("listTournaments", () => {
-    it("delegates listing with and without status filter", async () => {
+    it("normalizes default pagination when called without arguments or with status only", async () => {
       const items = [makeTournament()];
       repo.findAll.mockResolvedValue(items);
 
       expect(await service.listTournaments()).toEqual(items);
-      expect(repo.findAll).toHaveBeenLastCalledWith(undefined);
+      expect(repo.findAll).toHaveBeenLastCalledWith({
+        status: undefined,
+        limit: DEFAULT_TOURNAMENTS_LIMIT,
+        offset: 0,
+      });
 
-      expect(await service.listTournaments("pending")).toEqual(items);
-      expect(repo.findAll).toHaveBeenLastCalledWith("pending");
+      expect(await service.listTournaments({ status: "pending" })).toEqual(
+        items,
+      );
+      expect(repo.findAll).toHaveBeenLastCalledWith({
+        status: "pending",
+        limit: DEFAULT_TOURNAMENTS_LIMIT,
+        offset: 0,
+      });
+    });
+
+    it("passes custom limit, offset, and status filter to repository", async () => {
+      const items = [makeTournament({ status: "active" })];
+      repo.findAll.mockResolvedValue(items);
+
+      expect(
+        await service.listTournaments({
+          status: "active",
+          limit: 20,
+          offset: 40,
+        }),
+      ).toEqual(items);
+      expect(repo.findAll).toHaveBeenLastCalledWith({
+        status: "active",
+        limit: 20,
+        offset: 40,
+      });
     });
   });
 
@@ -497,6 +526,61 @@ describe("TournamentService (pure DI)", () => {
       expect(details.currentPlayers).toBe(1);
       expect(details.registrations).toHaveLength(1);
       expect(details.registrations[0]?.userId).toBe(OTHER_USER_ID);
+    });
+
+    it("applies default limit (50) and custom limit/offset after createdAt DESC sorting", async () => {
+      let tick = 0;
+      let idSeq = 0;
+      const inMemoryRepo = new InMemoryTournamentRepository({
+        idGenerator: {
+          nextId: () => `t-${++idSeq}`,
+        },
+        clock: {
+          now: () => new Date(NOW.getTime() + tick++ * 1000),
+        },
+      });
+      const inMemoryService = new TournamentService({
+        repository: inMemoryRepo,
+        userContext: { getCurrentUserId: () => undefined },
+      });
+
+      for (let i = 1; i <= 55; i += 1) {
+        await inMemoryService.createTournament({
+          title: `Cup #${i}`,
+          maxPlayers: 8,
+        });
+      }
+
+      const defaultPage = await inMemoryService.listTournaments();
+      expect(defaultPage).toHaveLength(DEFAULT_TOURNAMENTS_LIMIT);
+      expect(defaultPage[0]?.title).toBe("Cup #55");
+      expect(defaultPage[49]?.title).toBe("Cup #6");
+
+      const secondPage = await inMemoryService.listTournaments({
+        limit: 10,
+        offset: 50,
+      });
+      expect(secondPage).toHaveLength(5);
+      expect(secondPage[0]?.title).toBe("Cup #5");
+      expect(secondPage[4]?.title).toBe("Cup #1");
+
+      const directSlice = await inMemoryRepo.findAll({
+        status: "pending",
+        limit: 3,
+        offset: 2,
+      });
+      expect(directSlice.map((t) => t.title)).toEqual([
+        "Cup #53",
+        "Cup #52",
+        "Cup #51",
+      ]);
+
+      const activeOnly = await inMemoryService.listTournaments({
+        status: "active",
+        limit: 10,
+        offset: 0,
+      });
+      expect(activeOnly).toEqual([]);
     });
   });
 });

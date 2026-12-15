@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_TOURNAMENTS_LIMIT, MAX_TOURNAMENTS_LIMIT } from "./ports.js";
 
 export const tournamentStatusSchema = z.enum([
   "pending",
@@ -14,6 +15,13 @@ export const createTournamentBodySchema = z.object({
 
 export const listTournamentsQuerySchema = z.object({
   status: tournamentStatusSchema.optional(),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_TOURNAMENTS_LIMIT)
+    .default(DEFAULT_TOURNAMENTS_LIMIT),
+  offset: z.coerce.number().int().min(0).default(0),
 });
 
 export const tournamentIdParamsSchema = z.object({

@@ -1,4 +1,13 @@
+export const DEFAULT_TOURNAMENTS_LIMIT = 50;
+export const MAX_TOURNAMENTS_LIMIT = 100;
+
 export type TournamentStatus = "pending" | "active" | "completed" | "cancelled";
+
+export interface ListTournamentsFilter {
+  status?: TournamentStatus;
+  limit?: number;
+  offset?: number;
+}
 
 export interface Tournament {
   id: string;
@@ -31,7 +40,7 @@ export type TournamentRuleCheck = (
 
 export interface TournamentRepository {
   create(data: CreateTournamentData): Promise<Tournament>;
-  findAll(status?: TournamentStatus): Promise<Tournament[]>;
+  findAll(filter?: ListTournamentsFilter): Promise<Tournament[]>;
   findById(id: string): Promise<TournamentDetails | null>;
   registerPlayer(
     tournamentId: string,

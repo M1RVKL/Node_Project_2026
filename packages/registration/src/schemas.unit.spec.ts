@@ -66,16 +66,68 @@ describe("registration schemas", () => {
   });
 
   describe("listTournamentsQuerySchema", () => {
-    it("allows omitted status and valid status", () => {
-      expect(listTournamentsQuerySchema.parse({})).toEqual({});
+    it("applies default pagination when omitted and allows valid status", () => {
+      expect(listTournamentsQuerySchema.parse({})).toEqual({
+        limit: 50,
+        offset: 0,
+      });
       expect(listTournamentsQuerySchema.parse({ status: "pending" })).toEqual({
         status: "pending",
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    it("coerces valid custom limit and offset values including boundaries", () => {
+      expect(
+        listTournamentsQuerySchema.parse({
+          status: "active",
+          limit: "25",
+          offset: "10",
+        }),
+      ).toEqual({
+        status: "active",
+        limit: 25,
+        offset: 10,
+      });
+      expect(listTournamentsQuerySchema.parse({ limit: 1, offset: 0 })).toEqual(
+        {
+          limit: 1,
+          offset: 0,
+        },
+      );
+      expect(
+        listTournamentsQuerySchema.parse({ limit: 100, offset: 200 }),
+      ).toEqual({
+        limit: 100,
+        offset: 200,
       });
     });
 
     it("rejects invalid status filter", () => {
       expect(
         listTournamentsQuerySchema.safeParse({ status: "archived" }).success,
+      ).toBe(false);
+    });
+
+    it("rejects out-of-range or non-integer limit and offset values", () => {
+      expect(listTournamentsQuerySchema.safeParse({ limit: 0 }).success).toBe(
+        false,
+      );
+      expect(listTournamentsQuerySchema.safeParse({ limit: 101 }).success).toBe(
+        false,
+      );
+      expect(listTournamentsQuerySchema.safeParse({ limit: -1 }).success).toBe(
+        false,
+      );
+      expect(
+        listTournamentsQuerySchema.safeParse({ limit: 10.5 }).success,
+      ).toBe(false);
+      expect(listTournamentsQuerySchema.safeParse({ offset: -1 }).success).toBe(
+        false,
+      );
+      expect(
+        listTournamentsQuerySchema.safeParse({ offset: 1.5 }).success,
       ).toBe(false);
     });
   });

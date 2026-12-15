@@ -3,17 +3,21 @@ import {
   RegistrationNotFoundError,
   RegistrationUnauthorizedError,
 } from "./errors.js";
-import type {
-  Registration,
-  RegistrationLogger,
-  RegistrationUserContext,
-  Tournament,
-  TournamentDetails,
-  TournamentRepository,
-  TournamentServiceDeps,
-  TournamentStatus,
+import {
+  DEFAULT_TOURNAMENTS_LIMIT,
+  type Registration,
+  type RegistrationLogger,
+  type RegistrationUserContext,
+  type Tournament,
+  type TournamentDetails,
+  type TournamentRepository,
+  type TournamentServiceDeps,
 } from "./ports.js";
-import { type CreateTournamentInput, userIdSchema } from "./schemas.js";
+import {
+  type CreateTournamentInput,
+  type ListTournamentsQuery,
+  userIdSchema,
+} from "./schemas.js";
 
 const NOOP_LOGGER: RegistrationLogger = {
   info: () => undefined,
@@ -55,9 +59,13 @@ export class TournamentService {
   }
 
   public async listTournaments(
-    status?: TournamentStatus,
+    query?: Partial<ListTournamentsQuery>,
   ): Promise<Tournament[]> {
-    return this.repository.findAll(status);
+    return this.repository.findAll({
+      status: query?.status,
+      limit: query?.limit ?? DEFAULT_TOURNAMENTS_LIMIT,
+      offset: query?.offset ?? 0,
+    });
   }
 
   public async getTournamentById(id: string): Promise<TournamentDetails> {
