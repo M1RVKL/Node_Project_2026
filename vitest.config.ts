@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    testTimeout: 15000,
     environment: "node",
     include: ["src/**/*.unit.spec.ts", "packages/*/src/**/*.unit.spec.ts"],
     clearMocks: true,

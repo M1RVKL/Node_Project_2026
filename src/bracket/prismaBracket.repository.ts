@@ -112,11 +112,12 @@ export class PrismaBracketRepository implements IBracketRepository {
         }
 
         return tx.match.createManyAndReturn({
-          data: matches.map((match) => ({
+          data: matches.map((match, index) => ({
             tournamentId: match.tournamentId,
             player1Id: match.player1Id,
             player2Id: match.player2Id,
             round: match.round,
+            bracketPosition: index,
             status: match.status,
           })),
           select: {
@@ -128,6 +129,7 @@ export class PrismaBracketRepository implements IBracketRepository {
             scorePlayer2: true,
             status: true,
             round: true,
+            bracketPosition: true,
           },
         });
       }),
@@ -155,11 +157,12 @@ export class PrismaBracketRepository implements IBracketRepository {
         title: true,
         status: true,
         matches: {
-          orderBy: [{ round: "asc" }, { id: "asc" }],
+          orderBy: [{ round: "asc" }, { bracketPosition: "asc" }],
           select: {
             id: true,
             tournamentId: true,
             round: true,
+            bracketPosition: true,
             status: true,
             scorePlayer1: true,
             scorePlayer2: true,
@@ -194,10 +197,11 @@ export class PrismaBracketRepository implements IBracketRepository {
       tournamentId: tournament.id,
       title: tournament.title,
       status: tournament.status,
-      matches: tournament.matches.map((match) => ({
+      matches: tournament.matches.map((match, index) => ({
         id: match.id,
         tournamentId: match.tournamentId,
         round: match.round,
+        bracketPosition: index,
         status: match.status,
         scorePlayer1: match.scorePlayer1,
         scorePlayer2: match.scorePlayer2,

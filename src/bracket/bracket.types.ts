@@ -23,6 +23,7 @@ export interface MatchRecord {
   scorePlayer2: number | null;
   status: string;
   round: number | null;
+  bracketPosition?: number | null;
 }
 
 export interface BracketPlayer {
@@ -35,6 +36,7 @@ export interface BracketMatchView {
   id: string;
   tournamentId: string;
   round: number | null;
+  bracketPosition?: number | null;
   status: string;
   scorePlayer1: number | null;
   scorePlayer2: number | null;
