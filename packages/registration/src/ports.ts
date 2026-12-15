@@ -44,3 +44,30 @@ export interface TournamentRepository {
     validate: TournamentRuleCheck,
   ): Promise<void>;
 }
+
+export interface RegistrationLogger {
+  info(bindings: Record<string, unknown>, message: string): void;
+}
+
+export interface RegistrationUserContext {
+  getCurrentUserId(): string | undefined;
+}
+
+export interface IdGenerator {
+  nextId(): string;
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface TournamentServiceDeps {
+  repository: TournamentRepository;
+  userContext: RegistrationUserContext;
+  logger?: RegistrationLogger;
+}
+
+export interface InMemoryTournamentRepositoryDeps {
+  idGenerator?: IdGenerator;
+  clock?: Clock;
+}

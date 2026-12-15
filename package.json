@@ -1,4 +1,7 @@
 {
+  "workspaces": [
+    "packages/*"
+  ],
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
@@ -22,9 +25,10 @@
   },
   "scripts": {
     "prepare": "husky",
-    "format:check": "prettier --check \"src/**/*.ts\" \"e2e/**/*.ts\"",
+    "format:check": "prettier --check --end-of-line auto --no-error-on-unmatched-pattern \"src/**/*.ts\" \"e2e/**/*.ts\" \"packages/**/*.ts\"",
     "lint": "eslint .",
-    "build": "tsc",
+    "build:workspaces": "node -e \"const fs=require('fs'),cp=require('child_process');const hasWs=fs.existsSync('packages')&&fs.readdirSync('packages',{withFileTypes:true}).some(d=>d.isDirectory()&&fs.existsSync('packages/'+d.name+'/package.json'));if(hasWs){const r=cp.spawnSync('npm run build --workspaces --if-present',{stdio:'inherit',shell:true});process.exit(r.status??1);}\"",
+    "build": "npm run build:workspaces && tsc",
     "dev": "tsc && node dist/index.js",
     "test": "vitest run",
     "test:unit": "vitest run",
@@ -40,9 +44,14 @@
     "src/**/*.{ts,js}": [
       "eslint --fix",
       "prettier --write"
+    ],
+    "packages/**/*.ts": [
+      "eslint --fix",
+      "prettier --write"
     ]
   },
   "dependencies": {
+    "@node-project/registration": "1.0.0",
     "@prisma/client": "^6.19.3",
     "fastify": "^5.12.8",
     "pino": "^10.4.0",

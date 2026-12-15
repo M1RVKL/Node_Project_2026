@@ -1,14 +1,14 @@
+import {
+  type CreateTournamentData,
+  type Registration,
+  RegistrationNotFoundError,
+  type Tournament,
+  type TournamentDetails,
+  type TournamentRepository,
+  type TournamentRuleCheck,
+  type TournamentStatus,
+} from "@node-project/registration";
 import type { DbClient } from "../db.js";
-import { NotFoundError } from "../shared/errors/AppError.js";
-import type {
-  CreateTournamentData,
-  Registration,
-  Tournament,
-  TournamentDetails,
-  TournamentRepository,
-  TournamentRuleCheck,
-  TournamentStatus,
-} from "./repository.interface.js";
 
 interface LockedTournamentRow {
   id: string;
@@ -102,7 +102,9 @@ export class PostgresTournamentRepository implements TournamentRepository {
       const locked = rows[0];
       if (!locked) {
         validate(null);
-        throw new NotFoundError("Tournament not found", { tournamentId });
+        throw new RegistrationNotFoundError("Tournament not found", {
+          tournamentId,
+        });
       }
 
       const registrations = await tx.registration.findMany({
@@ -151,7 +153,9 @@ export class PostgresTournamentRepository implements TournamentRepository {
       const locked = rows[0];
       if (!locked) {
         validate(null);
-        throw new NotFoundError("Tournament not found", { tournamentId });
+        throw new RegistrationNotFoundError("Tournament not found", {
+          tournamentId,
+        });
       }
 
       const registrations = await tx.registration.findMany({

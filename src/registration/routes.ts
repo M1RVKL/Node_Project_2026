@@ -1,10 +1,10 @@
-import type { FastifyInstance } from "fastify";
 import {
   createTournamentBodySchema,
   listTournamentsQuerySchema,
   tournamentIdParamsSchema,
-} from "./schemas.js";
-import type { TournamentService } from "./service.js";
+  type TournamentService,
+} from "@node-project/registration";
+import type { FastifyInstance } from "fastify";
 
 export function registerTournamentRoutes(
   app: FastifyInstance,

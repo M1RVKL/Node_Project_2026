@@ -1,4 +1,9 @@
 import { randomUUID } from "node:crypto";
+import {
+  InMemoryTournamentRepository,
+  type TournamentRepository,
+  TournamentService,
+} from "@node-project/registration";
 import type { PrismaClient } from "@prisma/client";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { registerBracketRoutes } from "./bracket/bracket.routes.js";
@@ -8,11 +13,9 @@ import { InMemoryBracketRepository } from "./bracket/inMemoryBracket.repository.
 import { PrismaBracketRepository } from "./bracket/prismaBracket.repository.js";
 import { type DbClient, prisma as defaultPrisma } from "./db.js";
 import matchRoutes from "./match/routes.js";
-import { InMemoryTournamentRepository } from "./registration/inMemory.repository.js";
 import { PostgresTournamentRepository } from "./registration/postgres.repository.js";
-import type { TournamentRepository } from "./registration/repository.interface.js";
 import { registerTournamentRoutes } from "./registration/routes.js";
-import { TournamentService } from "./registration/service.js";
+import { requestContext } from "./shared/context.js";
 import { registerContextHook } from "./shared/contextHook.js";
 import { registerGlobalErrorHandler } from "./shared/http/globalErrorHandler.js";
 import {
@@ -59,7 +62,15 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   const userService = new UserService(userRepository);
   const bracketService = new BracketService(bracketRepository);
-  const tournamentService = new TournamentService(tournamentRepository);
+  const tournamentService = new TournamentService({
+    repository: tournamentRepository,
+    logger: {
+      info: (bindings, message) => logger.info(bindings, message),
+    },
+    userContext: {
+      getCurrentUserId: () => requestContext.getStore()?.userId,
+    },
+  });
 
   const app = Fastify({
     loggerInstance: logger as FastifyBaseLogger,
