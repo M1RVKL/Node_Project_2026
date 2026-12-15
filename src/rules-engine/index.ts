@@ -8,6 +8,10 @@ export type ScoreValidationResult = {
   error?: string;
 };
 
+type MatchEvaluation =
+  | { valid: true; winner: "player1" | "player2" }
+  | { valid: false; error: string };
+
 export function validateSetScore(set: SetScore): ScoreValidationResult {
   if (
     !Number.isInteger(set.player1) ||
@@ -38,10 +42,17 @@ export function validateSetScore(set: SetScore): ScoreValidationResult {
     };
   }
 
+  if (high > 11 && high - low > 2) {
+    return {
+      valid: false,
+      error: "In overtime past 10:10, a set must be won by exactly 2 points",
+    };
+  }
+
   return { valid: true };
 }
 
-export function validateMatchScore(sets: SetScore[]): ScoreValidationResult {
+function evaluateMatchScore(sets: SetScore[]): MatchEvaluation {
   if (!Array.isArray(sets) || sets.length === 0) {
     return {
       valid: false,
@@ -49,40 +60,66 @@ export function validateMatchScore(sets: SetScore[]): ScoreValidationResult {
     };
   }
 
+  let player1Wins = 0;
+  let player2Wins = 0;
+
   for (const set of sets) {
+    if (player1Wins === 2 || player2Wins === 2) {
+      return {
+        valid: false,
+        error:
+          "Match cannot contain extra sets after a player has already won 2 sets",
+      };
+    }
+
     const result = validateSetScore(set);
 
     if (!result.valid) {
-      return result;
+      return {
+        valid: false,
+        error: result.error as string,
+      };
     }
+
+    if (set.player1 > set.player2) {
+      player1Wins++;
+    } else {
+      player2Wins++;
+    }
+  }
+
+  if (player1Wins < 2 && player2Wins < 2) {
+    return {
+      valid: false,
+      error: "A best-of-three match must have a winner",
+    };
+  }
+
+  return {
+    valid: true,
+    winner: player1Wins === 2 ? "player1" : "player2",
+  };
+}
+
+export function validateMatchScore(sets: SetScore[]): ScoreValidationResult {
+  const evaluation = evaluateMatchScore(sets);
+
+  if (!evaluation.valid) {
+    return {
+      valid: false,
+      error: evaluation.error,
+    };
   }
 
   return { valid: true };
 }
 
 export function getMatchWinner(sets: SetScore[]): "player1" | "player2" | null {
-  if (!validateMatchScore(sets).valid) {
+  const evaluation = evaluateMatchScore(sets);
+
+  if (!evaluation.valid) {
     return null;
   }
 
-  let player1Wins = 0;
-  let player2Wins = 0;
-
-  for (const set of sets) {
-    if (set.player1 > set.player2) {
-      player1Wins++;
-    } else {
-      player2Wins++;
-    }
-
-    if (player1Wins === 2) {
-      return "player1";
-    }
-
-    if (player2Wins === 2) {
-      return "player2";
-    }
-  }
-
-  return null;
+  return evaluation.winner;
 }
