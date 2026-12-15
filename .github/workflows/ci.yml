@@ -59,6 +59,9 @@ jobs:
       - name: Run linter
         run: npm run lint
 
+      - name: Build workspace packages
+        run: npm run build:workspaces
+
       - name: Typecheck
         run: npx tsc --noEmit
 
