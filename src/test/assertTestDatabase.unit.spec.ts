@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertSafeTestDatabaseUrl } from "./assertTestDatabase.js";
 
 describe("assertSafeTestDatabaseUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("accepts a PostgreSQL URL pointing to tournament_test", () => {
     const url =
       "postgresql://postgres:secretpassword@127.0.0.1:5439/tournament_test?schema=public";
@@ -9,6 +13,11 @@ describe("assertSafeTestDatabaseUrl", () => {
   });
 
   it("rejects missing or empty DATABASE_URL", () => {
+    vi.stubEnv("DATABASE_URL", undefined);
+
+    expect(() => assertSafeTestDatabaseUrl()).toThrow(
+      /DATABASE_URL is not set/,
+    );
     expect(() => assertSafeTestDatabaseUrl(undefined)).toThrow(
       /DATABASE_URL is not set/,
     );
