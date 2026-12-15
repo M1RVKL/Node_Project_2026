@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { assertSafeTestDatabaseUrl } from "./src/test/assertTestDatabase";
+
+const safeDatabaseUrl = assertSafeTestDatabaseUrl(process.env.DATABASE_URL);
 
 const inheritedEnv = Object.fromEntries(
   Object.entries(process.env).filter(
@@ -25,6 +28,8 @@ export default defineConfig({
     timeout: 30_000,
     env: {
       ...inheritedEnv,
+      NODE_ENV: "test",
+      DATABASE_URL: safeDatabaseUrl,
       STORAGE_MODE: "prisma",
       PORT: "3000",
     },

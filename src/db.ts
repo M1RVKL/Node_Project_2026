@@ -2,7 +2,11 @@ import { existsSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import { logger } from "./shared/logger.js";
 
-if (existsSync(".env")) {
+if (
+  process.env.NODE_ENV !== "test" &&
+  !process.env.DATABASE_URL &&
+  existsSync(".env")
+) {
   process.loadEnvFile(".env");
 }
 

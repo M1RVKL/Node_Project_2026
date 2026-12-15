@@ -35,6 +35,7 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "node --env-file-if-exists=.env.test ./node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
     "test:e2e": "node --env-file-if-exists=.env.test ./node_modules/@playwright/test/cli.js test",
+    "db:test:prepare": "tsx scripts/prepare-test-db.ts",
     "db:seed": "prisma db seed",
     "mutation": "stryker run",
     "seed:load": "tsx scripts/seed-load.ts",

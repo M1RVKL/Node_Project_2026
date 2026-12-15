@@ -19,6 +19,7 @@ export default defineConfig({
         "packages/*/src/**/*.spec.ts",
         "src/index.ts",
         "src/db.ts",
+        "src/test/integration.setup.ts",
       ],
     },
   },

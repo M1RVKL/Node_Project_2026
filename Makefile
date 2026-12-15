@@ -1,4 +1,4 @@
-.PHONY: install up down db-migrate build lint format format-check test test-unit test-integration test-e2e coverage mutation seed-load load profile
+.PHONY: install up down db-migrate db-test-prepare build lint format format-check test test-unit test-integration test-e2e coverage mutation seed-load load profile
 
 install:
 	npm install
@@ -11,6 +11,9 @@ down:
 
 db-migrate:
 	npx prisma migrate deploy
+
+db-test-prepare:
+	npx tsx scripts/prepare-test-db.ts
 
 build:
 	npm run build
@@ -25,17 +28,7 @@ format-check:
 	npm run format:check
 
 test:
-	docker compose up -d
-	@echo "Waiting for PostgreSQL to be ready..."
-	@i=0; until docker compose exec -T postgres pg_isready -U postgres -d tournament_test >/dev/null 2>&1; do \
-		i=$$((i + 1)); \
-		if [ "$$i" -ge 30 ]; then \
-			echo "PostgreSQL did not become ready in time" >&2; \
-			exit 1; \
-		fi; \
-		sleep 1; \
-	done
-	node --env-file=.env.test ./node_modules/prisma/build/index.js migrate deploy
+	npx tsx scripts/prepare-test-db.ts --bootstrap-env
 	npm run build
 	npm run test:unit
 	npm run test:integration

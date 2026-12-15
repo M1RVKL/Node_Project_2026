@@ -62,6 +62,7 @@ model Match {
   player2         User             @relation("Player2", fields: [player2Id], references: [id])
   tournament      Tournament       @relation(fields: [tournamentId], references: [id])
 
+  @@unique([tournamentId, round, bracketPosition])
   @@index([tournamentId, round, id])
   @@index([player1Id, status])
   @@index([player2Id, status])
