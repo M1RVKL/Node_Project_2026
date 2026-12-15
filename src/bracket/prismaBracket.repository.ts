@@ -214,7 +214,7 @@ export class PrismaBracketRepository implements IBracketRepository {
       })),
     };
 
-    logger.info(
+    logger.debug(
       { tournamentId, matchesCount: view.matches.length },
       "PrismaBracketRepository.findBracketViewByTournamentId completed",
     );

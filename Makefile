@@ -1,4 +1,4 @@
-.PHONY: install up down db-migrate build lint format format-check test test-unit test-integration test-e2e coverage mutation seed-load load
+.PHONY: install up down db-migrate build lint format format-check test test-unit test-integration test-e2e coverage mutation seed-load load profile
 
 install:
 	npm install
@@ -19,7 +19,7 @@ lint:
 	npm run lint
 
 format:
-	npx prettier --write "src/**/*.ts" "e2e/**/*.ts"
+	npx prettier --write "src/**/*.ts" "e2e/**/*.ts" "scripts/**/*.ts"
 
 format-check:
 	npm run format:check
@@ -61,3 +61,8 @@ seed-load:
 
 load:
 	npm run load:test
+
+profile:
+	npx prisma generate
+	npm run build
+	node --experimental-strip-types scripts/profile.ts

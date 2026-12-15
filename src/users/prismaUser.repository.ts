@@ -116,7 +116,7 @@ export class PrismaUserRepository implements IUserRepository {
       ...user.matchesAsPlayer2,
     ];
 
-    logger.info(
+    logger.debug(
       {
         userId,
         tournamentsParticipated: user._count.registrations,

@@ -25,7 +25,7 @@
   },
   "scripts": {
     "prepare": "husky",
-    "format:check": "prettier --check --end-of-line auto --no-error-on-unmatched-pattern \"src/**/*.ts\" \"e2e/**/*.ts\" \"packages/**/*.ts\"",
+    "format:check": "prettier --check --end-of-line auto --no-error-on-unmatched-pattern \"src/**/*.ts\" \"e2e/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.ts\"",
     "lint": "eslint .",
     "build:workspaces": "node -e \"const fs=require('fs'),cp=require('child_process');const hasWs=fs.existsSync('packages')&&fs.readdirSync('packages',{withFileTypes:true}).some(d=>d.isDirectory()&&fs.existsSync('packages/'+d.name+'/package.json'));if(hasWs){const r=cp.spawnSync('npm run build --workspaces --if-present',{stdio:'inherit',shell:true});process.exit(r.status??1);}\"",
     "build": "npm run build:workspaces && tsc",

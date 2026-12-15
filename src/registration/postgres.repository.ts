@@ -44,10 +44,13 @@ export class PostgresTournamentRepository implements TournamentRepository {
     const rows = await this.prisma.tournament.findMany({
       where: status ? { status } : undefined,
       orderBy: { createdAt: "desc" },
-      include: {
-        _count: {
-          select: { registrations: true },
-        },
+      select: {
+        id: true,
+        title: true,
+        maxPlayers: true,
+        currentPlayers: true,
+        status: true,
+        createdAt: true,
       },
     });
 
@@ -55,7 +58,7 @@ export class PostgresTournamentRepository implements TournamentRepository {
       id: row.id,
       title: row.title,
       maxPlayers: row.maxPlayers,
-      currentPlayers: row._count.registrations,
+      currentPlayers: row.currentPlayers,
       status: row.status as TournamentStatus,
       createdAt: row.createdAt,
     }));
