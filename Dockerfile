@@ -3,6 +3,7 @@ WORKDIR /app
 RUN apk add --no-cache openssl
 
 COPY package.json package-lock.json ./
+COPY packages ./packages
 RUN npm ci --no-audit --no-fund
 
 COPY tsconfig.json ./
@@ -22,6 +23,7 @@ ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA}
 
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/packages ./packages
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
