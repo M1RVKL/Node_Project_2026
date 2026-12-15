@@ -21,7 +21,7 @@ export default defineConfig({
   webServer: {
     command: "node dist/index.js",
     url: "http://127.0.0.1:3000/health",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 30_000,
     env: {
       ...inheritedEnv,

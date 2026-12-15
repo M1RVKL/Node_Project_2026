@@ -148,3 +148,4 @@ coverage/
 reports/
 test-results/
 .stryker-tmp/
+.env.test

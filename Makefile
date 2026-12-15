@@ -27,7 +27,7 @@ format-check:
 test:
 	docker compose up -d
 	@echo "Waiting for PostgreSQL to be ready..."
-	@i=0; until docker compose exec -T postgres pg_isready -U "$${DB_USER:-postgres}" -d "$${DB_NAME:-tournament}" >/dev/null 2>&1; do \
+	@i=0; until docker compose exec -T postgres pg_isready -U postgres -d tournament_test >/dev/null 2>&1; do \
 		i=$$((i + 1)); \
 		if [ "$$i" -ge 30 ]; then \
 			echo "PostgreSQL did not become ready in time" >&2; \
@@ -35,7 +35,7 @@ test:
 		fi; \
 		sleep 1; \
 	done
-	npx prisma migrate deploy
+	node --env-file=.env.test ./node_modules/prisma/build/index.js migrate deploy
 	npm run build
 	npm run test:unit
 	npm run test:integration

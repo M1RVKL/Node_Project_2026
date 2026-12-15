@@ -12,7 +12,7 @@ import type { IBracketRepository } from "./bracket/bracket.types.js";
 import { InMemoryBracketRepository } from "./bracket/inMemoryBracket.repository.js";
 import { PrismaBracketRepository } from "./bracket/prismaBracket.repository.js";
 import { type DbClient, prisma as defaultPrisma } from "./db.js";
-import matchRoutes from "./match/routes.js";
+import { createMatchRoutes } from "./match/routes.js";
 import { PostgresTournamentRepository } from "./registration/postgres.repository.js";
 import { registerTournamentRoutes } from "./registration/routes.js";
 import { requestContext } from "./shared/context.js";
@@ -43,6 +43,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   let userRepository: IUserRepository;
   let bracketRepository: IBracketRepository;
   let tournamentRepository: TournamentRepository;
+  const prismaClient = options.prisma ?? defaultPrisma;
 
   if (storageMode === "memory") {
     const store = options.store ?? createSeededInMemoryStore();
@@ -50,7 +51,6 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     bracketRepository = new InMemoryBracketRepository(store);
     tournamentRepository = new InMemoryTournamentRepository();
   } else {
-    const prismaClient = options.prisma ?? defaultPrisma;
     userRepository = new PrismaUserRepository(prismaClient as PrismaClient);
     bracketRepository = new PrismaBracketRepository(
       prismaClient as PrismaClient,
@@ -99,7 +99,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerUserRoutes(app, userService);
   registerBracketRoutes(app, bracketService);
   registerTournamentRoutes(app, tournamentService);
-  app.register(matchRoutes);
+  app.register(createMatchRoutes(prismaClient as PrismaClient));
 
   return app;
 }

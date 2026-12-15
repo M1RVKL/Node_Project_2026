@@ -52,6 +52,7 @@ model Match {
   player1Id       String           @map("player1_id")
   player2Id       String           @map("player2_id")
   round           Int?
+  bracketPosition Int? @map("bracket_position")
   scorePlayer1    Int?             @map("score_player1")
   scorePlayer2    Int?             @map("score_player2")
   idempotencyKeys IdempotencyKey[]

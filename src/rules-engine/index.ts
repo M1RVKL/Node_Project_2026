@@ -59,3 +59,30 @@ export function validateMatchScore(sets: SetScore[]): ScoreValidationResult {
 
   return { valid: true };
 }
+
+export function getMatchWinner(sets: SetScore[]): "player1" | "player2" | null {
+  if (!validateMatchScore(sets).valid) {
+    return null;
+  }
+
+  let player1Wins = 0;
+  let player2Wins = 0;
+
+  for (const set of sets) {
+    if (set.player1 > set.player2) {
+      player1Wins++;
+    } else {
+      player2Wins++;
+    }
+
+    if (player1Wins === 2) {
+      return "player1";
+    }
+
+    if (player2Wins === 2) {
+      return "player2";
+    }
+  }
+
+  return null;
+}
