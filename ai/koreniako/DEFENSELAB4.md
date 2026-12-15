@@ -47,6 +47,6 @@ ADR: `standards/adr/ADR-001-expand-migrate-contract.md`.
 
 ## Здача
 
-(а) Посилання на GitHub PR: [додати після створення PR].
+(а) Посилання на GitHub PR:(https://github.com/M1RVKL/Node_Project_2026/pull/25)].
 
 (б) Цей заповнений `DEFENSE.md`.
