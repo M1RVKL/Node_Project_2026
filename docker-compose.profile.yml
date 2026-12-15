@@ -1,0 +1,35 @@
+services:
+  app:
+    ports: !override
+      - "3001:3000"
+    environment:
+      PROFILE_METRICS_PATH: /app/reports/profile/runtime-metrics.jsonl
+      NODE_OPTIONS: >-
+        --cpu-prof
+        --cpu-prof-dir=/app/reports/profile/node
+        --heap-prof
+        --heap-prof-dir=/app/reports/profile/node
+    volumes:
+      - type: bind
+        source: ${PROFILE_OUTPUT_DIR:-./reports/profile}
+        target: /app/reports/profile
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+  postgres:
+    container_name: tournament_profile_db
+    ports: !override
+      - "5440:5432"
+    volumes: !override
+      - profile_postgres_data:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 512M
+
+volumes:
+  profile_postgres_data:
+    name: node_project_2026_profile_postgres_data

@@ -29,7 +29,7 @@ export class UserService {
   }
 
   async getUserStats(userId: string): Promise<UserStats> {
-    logger.info({ userId }, "Calculating user stats");
+    logger.debug({ userId }, "Calculating user stats");
 
     const activity = await this.userRepository.findWithActivityById(userId);
     if (activity === null) {
@@ -76,7 +76,7 @@ export class UserService {
       winRate,
     };
 
-    logger.info(
+    logger.debug(
       { userId, matchesPlayed, wins, losses, winRate },
       "User stats calculated",
     );

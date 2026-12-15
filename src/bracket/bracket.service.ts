@@ -73,7 +73,7 @@ export class BracketService {
   }
 
   async getBracket(tournamentId: string): Promise<BracketView> {
-    logger.info({ tournamentId }, "Fetching tournament bracket");
+    logger.debug({ tournamentId }, "Fetching tournament bracket");
 
     const bracket =
       await this.bracketRepository.findBracketViewByTournamentId(tournamentId);
@@ -81,7 +81,7 @@ export class BracketService {
       throw new NotFoundError("Tournament not found");
     }
 
-    logger.info(
+    logger.debug(
       { tournamentId, matchCount: bracket.matches.length },
       "Tournament bracket fetched",
     );
