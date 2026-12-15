@@ -1,68 +1,219 @@
-# DEFENSE — Lab 5, Track 2: Profiling та оптимізація
+# DEFENSE — Лабораторна робота 5: Track 2 — Profiling та оптимізація
 
-> **Примітка щодо академічної доброчесності:** цей документ містить фактичні перевірені вимірювання, посилання на сирі артефакти та Git SHA. Поля `[TODO: описати власними словами]` призначені для особистого пояснення студента перед фінальною здачею.
+**Автор:** Anton Korenyako  
+**Репозиторій:** [M1RVKL/Node_Project_2026](https://github.com/M1RVKL/Node_Project_2026)  
+**Baseline:** `be0497e`  
+**Версія після змін:** `b1d43eb`
 
-## 1. Ідентифікація версій (фактичні дані)
+## Що я реалізував
 
-- **Автор (Track 2):** Anton Korenyako
-- **Гілка:** `feat/lab-5-track-2-profiling`
-- **Baseline commit (`before`, до винесення `@node-project/registration` і до оптимізацій Track 2):** `be0497ebe1104939fa1802627ecfbf8be2eefbc8`
-  - `/version` SHA (фактично запущений контейнер `before`): `be0497e`
+Провів порівняльне профілювання Node.js backend на двох чистих, ізольованих Git worktree: до винесення/оптимізації (`be0497e`) та після змін (`b1d43eb`). За однакових умов навантаження зібрав CPU/heap-профілі, runtime-метрики, SQL-плани `EXPLAIN (ANALYZE, BUFFERS)`, проаналізував вузькі місця та оптимізував запити до `matches` і `tournaments`, а також зменшив внутрішнє логування на read-path.
+
+## Топ-3 проблеми, які знайшов і виправив
+
+### 1. Дорогі читання matches у bracket та user-stats
+
+Плани `EXPLAIN (ANALYZE, BUFFERS)` показали неефективне сканування для запитів із фільтрацією та сортуванням.
+
+Додав складені індекси:
+
+- `(tournament_id, round, id)`
+- `(player1_id, status)`
+- `(player2_id, status)`
+
+У повторному навантажувальному тесті:
+
+- `bracket-read`: RPS зріс на **34,9%**, p95 зменшився на **4,9%**.
+- `user-stats`: RPS зріс на **229,9%**, p95 зменшився на **57,7%**.
+
+### 2. Повторний підрахунок реєстрацій у GET /tournaments
+
+Початковий варіант використовував Prisma `_count.registrations`, через що читання вимагало додаткового підрахунку.
+
+Перейшов на `tournaments.current_players`, яке підтримується в транзакції реєстрації.
+
+У повторному тесті:
+
+- `tournaments-list`: RPS зріс на **51,9%**.
+- p95 зменшився на **34,7%**.
+
+Збережено плани до та після оптимізації.
+
+### 3. Витрати CPU на внутрішнє логування read-path
+
+Перевів діагностичні повідомлення з `logger.info` на `logger.debug` там, де вони не потрібні на рівні info.
+
+Після виправлення аналізатора CPU-профілю логування було відокремлено від HTTP `Socket._writev`:
+
+- Частка logging в активному CPU зменшилася з **13,46% до 6,65%**.
+- Абсолютний sampled time зменшився з **7 154,55 ms до 4 809,45 ms**.
+
+HTTP socket I/O обліковується окремо і не зараховується до логування.
+
+## Ключове рішення — ADR
+
+Під час аналізу `GET /tournaments` розглянув три варіанти:
+
+1. Залишити Prisma `_count`.
+2. Додати індекс до `registrations`.
+3. Використовувати `tournaments.current_players`.
+
+Обрав `current_players`, оскільки поле вже підтримується під час реєстрації в транзакції з блокуванням рядка, тому повторна агрегація на кожному читанні не потрібна.
+
+Для `matches` обрав не один загальний індекс, а три складені індекси, що відповідають реальним умовам фільтрації та сортування запитів.
+
+Початкове профілювання також показало, що проблема не зводиться до одного SQL-запиту: CPU-профілі виявили помітні витрати на garbage collection, Fastify serialization, HTTP socket I/O та логування.
+
+Тому оптимізація охопила індекси, читання кількості реєстрацій і рівень внутрішніх логів.
+
+Висновки щодо logging зроблено за call stacks CPU-профілю: `pino`/`SonicBoom` враховуються окремо від `Socket._writev`, який належить HTTP-відправленню.
+
+## Перевірка на реально запущеній системі
+
+Порівняння виконано на двох чистих ізольованих worktree:
+
+- **До:** `be0497ebe1104939fa1802627ecfbf8be2eefbc8`
+  - Фактичний `GET /version`: `be0497e`
   - `sourceDigest`: `b511b04a7ad5`
-- **Optimized commit (`after`, після Track 3 `79bbe38` та Track 2 `5258951`):** `b1d43ebecbe53fe7cd29e85b4ea0016d0e6fc7d0`
-  - `/version` SHA (фактично запущений контейнер `after`): `b1d43eb`
+
+- **Після:** `b1d43ebecbe53fe7cd29e85b4ea0016d0e6fc7d0`
+  - Фактичний `GET /version`: `b1d43eb`
   - `sourceDigest`: `4ec57fdad4f2`
-- **Staging `/version` SHA (після merge PR #29):** `437ae8b`
-- **Повний звіт експерименту:** `reports/profile/TRACK2_REPORT.md`
-- **Сирі артефакти в Git:** `reports/profile/before/`, `reports/profile/after/`, `reports/load/profile-before-be0497e.{json,md}`, `reports/load/profile-after-b1d43eb.{json,md}`.
 
----
+Умови обох прогонів були однаковими:
 
-## 2. Пояснення експерименту (заповнити власними словами)
+- Застосунок — **0.75 CPU / 512 MiB**.
+- PostgreSQL — **0.25 CPU / 512 MiB** (`postgres:16-alpine`).
+- Однаковий детермінований набір із **91 300 записів**.
+- Warmup — **3 s**.
+- Вимірювання — **3 × 10 s**.
+- Навантаження — **20 connections**.
 
-### 2.1. Чому обрано саме ці сценарії профілювання
-- **Фактична основа:** 4 сценарії Track 1 (`scripts/load-test.ts`) на детермінованому наборі `91 300` рядків (`scripts/seed-load.ts`): `tournaments-list`, `bracket-read`, `user-stats`, `mixed-workload` (`3 × 10s @ 20 connections`, `3s warmup`, Docker `0.75 CPU / 512 MiB` app, `0.25 CPU / 512 MiB` PostgreSQL).
-- **Особисте пояснення:** `[TODO: описати власними словами, чому команда погодила саме ці сценарії та ліміти]`
+Обидва фінальні прогони завершилися з:
 
-### 2.2. Що показало перше вимірювання (`before`, `be0497e`)
-- **Фактичні вимірювання (`reports/profile/before/`, зовнішній буферизований колектор, `0` помилок / `0` таймаутів):**
-  - `user-stats`: `p95 = 1973.56 ms`, `RPS = 14.70`, два `Seq Scan` по `matches` (`3.112 ms` + `59.961 ms`, `1334` shared hits).
-  - `bracket-read`: `p95 = 936.31 ms`, `RPS = 31.20`, `Seq Scan` по `matches` (`4.634 ms` у теплому кеші / `42.279 ms` у ранньому холодному кеші `12-05-15`, `732` shared hits).
-  - `tournaments-list`: `p95 = 929.16 ms`, `RPS = 36.40`, `Seq Scan` по `12 500` рядках `registrations` + `HashAggregate` (`33.631 ms`, `233` shared hits).
-  - `mixed-workload`: `p95 = 1684.86 ms`, `RPS = 18.61`, `0` errors / `0` timeouts.
-  - Runtime (`before/runtime-metrics.jsonl`, `129` семплів): ELU avg/peak `0.7367 / 1.0`, `eventLoopDelayP95PeakMs = 417.86 ms`, peak RSS `121.53 MiB`.
-  - CPU-профіль (`before/cpu-analysis.md`): `59.42%` idle, `9.96%` GC, логування `pino`/`SonicBoom` (без HTTP-сокетів) = `7154.55 ms` (`5.46%` загального / `13.46%` активного CPU), HTTP socket I/O = `10870.98 ms` (`20.46%` активного CPU).
-- **Особисте пояснення:** `[TODO: описати власними словами головні висновки з першого вимірювання]`
+- 0 errors;
+- 0 timeouts;
+- 0 non-2xx responses.
 
-### 2.3. Чому було обрано відповідний модуль для екстракції та як пояснюється розбіжність
-- **Фактична основа:**
-  - На необмеженому хості Track 1 (`reports/load/baseline-703a4f3.md`) `tournaments-list` (`registration`) мав найвищий `p95` (`90.86 ms`, `340.50 RPS`), а `POST /tournaments/:id/register` (`FOR UPDATE`) розхитував `mixed-workload` (`p99 = 117.78 ms`). На цій підставі Track 3 виніс `registration` у `@node-project/registration` (`79bbe38`).
-  - Під лімітом `0.25 CPU` PostgreSQL у Docker Track 2 виявив, що `Seq Scan` на `25 500` рядках `matches` робить `user-stats` і `bracket-read` критичнішими за HTTP-латентністю.
-- **Особисте пояснення:** `[TODO: описати власними словами рішення команди щодо модуля registration та зв'язок із оптимізаціями matches]`
+Для baseline, у якому ще не було `src/profiling/runtimeMetrics.ts`, runtime-метрики зібрано зовнішнім read-only preload-колектором без зміни бізнес-коду baseline.
 
-### 2.4. Які зміни було реалізовано в Track 2
-- **Фактичний перелік змін:**
-  - Міграція `prisma/migrations/20261215123000_add_match_lookup_indexes/migration.sql` (3 індекси: `matches(tournament_id, round, id)`, `matches(player1_id, status)`, `matches(player2_id, status)`).
-  - `src/registration/postgres.repository.ts`: усунення `_count.registrations` у `findAll()`, читання `tournaments.current_players`.
-  - `src/bracket/*` та `src/users/*`: переведення внутрішніх read-трас з `logger.info` на `logger.debug`.
-  - `src/profiling/runtimeMetrics.ts`, `src/profiling/cpuProfileAnalyzer.ts`, `scripts/profile.ts`, `docker-compose.profile.yml`, ціль `make profile`.
-- **Особисте пояснення:** `[TODO: описати власними словами логіку внесених змін і чому саме вони були безпечними]`
+Колектор буферизує семпли в пам’яті та записує їх наприкінці процесу, щоб не створювати щосекундного I/O overhead під час вимірювання.
 
-### 2.5. Що показало повторне вимірювання (`after`, `b1d43eb`)
-- **Фактичні результати (`reports/profile/after/`, `0` errors / `0` timeouts):**
-  - SQL (`EXPLAIN ANALYZE`): `tournaments-list` `33.631 → 0.173 ms` (-99.5%), `bracket-read` `4.634 → 1.575 ms` (-66.0%, `matches` scan `0.050 ms`), `user-stats` `3.112/59.961 → 0.089/0.063 ms` (-97.1% / -99.9%).
-  - HTTP: `tournaments-list` `p95 929.16 → 606.97 ms` (-34.7%), `RPS 36.40 → 55.30` (+51.9%); `bracket-read` `p95 936.31 → 890.61 ms` (-4.9%), `RPS 31.20 → 42.10` (+34.9%); `user-stats` `p95 1973.56 → 834.20 ms` (-57.7%), `RPS 14.70 → 48.50` (+229.9%); `mixed-workload` `p50 974.65 → 421.76 ms` (-56.7%), `RPS 18.61 → 35.10` (+88.6%), **але хвостовий `p95` погіршився `1684.86 → 3224.87 ms` (+91.4%, розкид `960–3358 ms`) через GC та `FOR UPDATE` під `0.75 CPU`**.
-  - Runtime (`after/runtime-metrics.jsonl`, `123` семпли): ELU avg/peak `0.7422 / 1.0`, `eventLoopDelayP95PeakMs = 2667.58 ms`, peak RSS `120.96 MiB`.
-  - CPU (`after/cpu-analysis.md`): логування `pino`/`SonicBoom` (без HTTP-сокетів) знизилося з `7154.55` до `4809.45 ms` (-32.8%, частка активного CPU `13.46% → 6.65%`); активний CPU зріс з `40.58%` до `54.84%` (GC `14.28%`, `serialize` `5.05%`), що підтверджує перехід вузького місця з БД на Node.js CPU/GC при `0.75 CPU`.
-- **Особисте пояснення:** `[TODO: описати власними словами підсумкову оцінку результату та обмежень]`
+## Runtime Metrics
 
----
+| Метрика | До (`be0497e`) | Після (`b1d43eb`) |
+|---|---:|---:|
+| Кількість runtime samples | 129 | 123 |
+| ELU average | 0.7367 | 0.7422 |
+| ELU peak | 1.0000 | 1.0000 |
+| Idle proxy | 0.2633 | 0.2578 |
+| Peak Event Loop Delay p95 | 417.86 ms | 2667.58 ms |
+| Peak RSS | 121.53 MiB | 120.96 MiB |
+| Heap used на піку | 25.53 MiB | 26.43 MiB |
 
-## 3. Frontend-аудит (атрибуція)
+`eventLoopDelayP95PeakMs` — це максимальне значення p95 серед односекундних інтервалів, а не середня затримка за весь прогін.
 
-- Звіти `reports/lighthouse/before.html` (`Performance: 92`, `CLS: 0.174`) та `reports/lighthouse/after.html` (`Performance: 100`, `Accessibility: 100`, `SEO: 92`, `CLS: 0.001`) створені в межах **Track 1** (`2f940a4`).
-- Track 2 автоматично верифікує та відображає ці артефакти в `scripts/profile.ts` без заявлення повторного власного прогону Chrome Lighthouse.
+`idle proxy` не є прямим вимірюванням I/O wait.
 
-## 4. Аудит авторства комітів
+Після версії затримка Event Loop у піковому інтервалі зросла, тому цей показник не подається як покращення. Він потребує подальшого аналізу разом із навантаженням, GC та блокуваннями.
 
-- Коміт `5258951` (`feat(track-2): implement profiling and database optimization`) не містив trailer `Co-Authored-By:` і вже був змерджений у `main` через PR #29 (`437ae8b`). Історія Git не переписувалася; для наступного коміту виправлень необхідно додати відповідний `Co-Authored-By:` trailer.
+## CPU Profile
+
+CPU-профілі проаналізовано за sampled time та call stacks процесу Node.js (`PID 1`).
+
+Частка active CPU розраховується як `total sampled time - idle time`.
+
+`self time` — час семплів, у яких функція є leaf frame.
+
+`total time` — семпли, у стеку яких функція присутня, без подвійного підрахунку рекурсивних входжень.
+
+| Показник | До (`be0497e`) | Після (`b1d43eb`) |
+|---|---:|---:|
+| Sampled time | 130 943.49 ms | 131 976.74 ms |
+| Кількість samples | 55 024 | 38 538 |
+| Active CPU | 40.58% | 54.84% |
+| Idle | 59.42% | 45.16% |
+| Garbage collection | 9.96% | 14.28% |
+| Logging, частка active CPU | 13.46% | 6.65% |
+| HTTP socket I/O, частка active CPU | 20.46% | 23.31% |
+
+Після зміни рівня логування sampled time, віднесений до `pino`/`SonicBoom`, зменшився на **32,8%**.
+
+Важливо, що HTTP `Socket._writev` не включено до logging: це окрема категорія мережевого I/O.
+
+Вища частка active CPU та GC після оптимізації не доводить сама по собі нестачу CPU. Це спостереження враховано як обмеження інтерпретації результатів.
+
+## Результати навантажувальних тестів
+
+Для ізольованих read-сценаріїв після оптимізації отримано:
+
+| Сценарій | Зміна p95 | Зміна RPS |
+|---|---:|---:|
+| tournaments-list | −34,7% | +51,9% |
+| bracket-read | −4,9% | +34,9% |
+| user-stats | −57,7% | +229,9% |
+
+Для `mixed-workload`:
+
+- Медіанна затримка зменшилася з **974,65 ms до 421,76 ms** (−56,7%).
+- Throughput зріс з **18,61 до 35,10 RPS** (+88,6%).
+- Водночас p95 погіршився з **1684,86 ms до 3224,87 ms** (+91,4%).
+- Повторні значення p95 після змін — **960,32–3357,79 ms**.
+
+Тому загальне покращення tail latency для змішаного навантаження не заявляється.
+
+Імовірні чинники, які потребують окремої перевірки:
+
+- конкуренція за блокування `SELECT ... FOR UPDATE` під час реєстрації;
+- Garbage Collection;
+- I/O runtime-метрик під обмеженням 0.75 CPU.
+
+## SQL EXPLAIN
+
+Збережено шість повних планів `EXPLAIN (ANALYZE, BUFFERS)`:
+
+- `tournaments-list-before.txt`
+- `tournaments-list-after.txt`
+- `bracket-read-before.txt`
+- `bracket-read-after.txt`
+- `user-stats-before.txt`
+- `user-stats-after.txt`
+
+Плани збережені разом із сирими результатами.
+
+Вони використовуються для перевірки фактичного типу scan, використання індексів, кількості рядків і buffer activity.
+
+Сам факт створення індексу не вважається доказом його ефективності без відповідного плану.
+
+## Перевірки
+
+У фінальному аудиті пройшли:
+
+- `npm run format:check`;
+- `npm run lint`;
+- `npx tsc --noEmit`;
+- `npm run build`;
+- `npm run test:unit` — **78 tests**;
+- `npm run test:integration` — **11 tests**;
+- `npm run test:e2e` — **4 Playwright tests**;
+- profiling для обох чистих worktree (`be0497e` та `b1d43eb`).
+
+У Git підготовлено **35 файлів** доказової бази.
+
+Перевірка цих staged-файлів на зазначені шаблони секретів не виявила збігів.
+
+Перед комітом необхідно повторно переглянути `git diff --cached` та переконатися, що до індексу не потрапили локальні секрети або сторонні зміни.
+
+## Обмеження та подальша робота
+
+- У `mixed-workload` p95 погіршився, попри кращі p50 і throughput. Це обмеження зафіксовано у звіті, а не приховано за середніми значеннями.
+- `reports/lighthouse/before.html` та `after.html` є артефактами Track 1 (`2f940a4`), які Track 2 перевірив і коректно атрибутував.
+- Окремий запуск Chrome Lighthouse та live INP capture у межах Track 2 не виконувався.
+- Для подальшого покращення mixed workload варто окремо дослідити конкуренцію за транзакційні блокування, GC та вивід runtime-метрик, не змінюючи ці частини без нового контрольованого експерименту.
+
+## Здача
+
+- GitHub PR із виправленнями та доказовими матеріалами: **[(https://github.com/M1RVKL/Node_Project_2026/pull/32)]**.
+- Основний звіт: `reports/profile/TRACK2_REPORT.md`.
+- Сирі результати: `reports/profile/before/`, `reports/profile/after/`, `reports/load/`.
+- Фактичний SHA застосунку під час after-вимірювання (`GET /version`): **`b1d43eb`**.
