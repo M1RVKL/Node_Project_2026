@@ -1,0 +1,98 @@
+{
+  "generatedAt": "2026-12-15T17:41:19.813Z",
+  "gitSha": "be0497ebe1104939fa1802627ecfbf8be2eefbc8",
+  "sourceDigest": "b511b04a7ad5",
+  "gitBranch": "detached@be0497e",
+  "workingTreeClean": true,
+  "dirtyPaths": [],
+  "versionEndpoint": "be0497e",
+  "environment": {
+    "dockerImage": "project production image, node:22-alpine base",
+    "dockerServerVersion": "29.10.1",
+    "dockerResourceLimit": "0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL",
+    "hostNode": "v24.22.3",
+    "storageMode": "isolated PostgreSQL profile volume node_project_2026_profile_postgres_data (host port 5440)",
+    "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
+  },
+  "load": {
+    "command": "node --experimental-strip-types scripts/load-test.ts (all existing Track 1 scenarios)",
+    "result": "completed",
+    "seedCounts": {
+      "users": 2000,
+      "tournaments": 300,
+      "activeTournaments": 250,
+      "openTournaments": 50,
+      "registrations": 12500,
+      "matches": 25500,
+      "matchSets": 51000,
+      "totalRows": 91300
+    }
+  },
+  "runtime": {
+    "metricsFile": "runtime-metrics.jsonl",
+    "cpuAndHeapProfiles": "cpu/ (CPU.20261215.174304.7.0.001.cpuprofile, CPU.20261215.174309.1.0.001.cpuprofile, CPU.20261215.174309.28.0.001.cpuprofile), heap/ (Heap.20261215.174304.7.0.002.heapprofile, Heap.20261215.174309.1.0.002.heapprofile, Heap.20261215.174309.28.0.002.heapprofile)",
+    "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait.",
+    "durationSeconds": 141.95,
+    "sampleCount": 129,
+    "summary": {
+      "eventLoopUtilizationAverage": 0.7367,
+      "eventLoopUtilizationPeak": 1,
+      "eventLoopIdleProxyAverage": 0.2633,
+      "eventLoopDelayP95PeakMs": 417.86,
+      "peakMemoryMiB": {
+        "rss": 121.53,
+        "heapUsed": 25.53,
+        "heapTotal": 31.7,
+        "external": 2.64
+      }
+    }
+  },
+  "database": {
+    "plansDirectory": "database/",
+    "status": "captured",
+    "note": "4 representative, read-only execution plans captured."
+  },
+  "frontend": {
+    "status": "measured",
+    "note": "Externally supplied Track 1 Lighthouse reports (commit 2f940a4) parsed from reports/lighthouse/before.html and reports/lighthouse/after.html; Track 2 did not re-run Chrome Lighthouse locally. Real-session LCP/INP/CLS are instrumented via WebVitalsFooter.",
+    "lighthouseReports": {
+      "before": {
+        "fetchTime": "2026-12-14T16:56:54.319Z",
+        "scores": {
+          "performance": 92,
+          "accessibility": 87,
+          "best-practices": 100,
+          "seo": 83
+        },
+        "metrics": {
+          "FCP": "0.4 s",
+          "LCP": "0.5 s",
+          "CLS": "0.174",
+          "TBT": "0 ms",
+          "SI": "0.4 s"
+        }
+      },
+      "after": {
+        "fetchTime": "2026-12-14T17:26:48.660Z",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 92
+        },
+        "metrics": {
+          "FCP": "0.4 s",
+          "LCP": "0.5 s",
+          "CLS": "0.001",
+          "TBT": "0 ms",
+          "SI": "0.4 s"
+        }
+      }
+    }
+  },
+  "comparison": {
+    "baselineLabel": "none",
+    "beforeAfter": "not-yet-available",
+    "note": "This run establishes the clean pre-extraction baseline (be0497e)."
+  }
+}

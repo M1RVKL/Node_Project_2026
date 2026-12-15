@@ -1,0 +1,166 @@
+{
+  "generatedAt": "2026-12-15T12:56:20.367Z",
+  "gitSha": "dd1763dba51bf429575597abe7509ce14e169aec",
+  "gitBranch": "feat/lab-5-track-2-profiling",
+  "workingTreeClean": false,
+  "dirtyPaths": [
+    "Dockerfile",
+    "Makefile",
+    "package.json",
+    "prisma/schema.prisma",
+    "src/bracket/bracket.service.ts",
+    "src/bracket/prismaBracket.repository.ts",
+    "src/index.ts",
+    "src/registration/postgres.repository.ts",
+    "src/users/prismaUser.repository.ts",
+    "src/users/user.service.ts",
+    "docker-compose.profile.yml",
+    "prisma/migrations/20261215123000_add_match_lookup_indexes/",
+    "scripts/profile.ts",
+    "specs/lab-5-track-2-profile-spec.md",
+    "src/profiling/"
+  ],
+  "versionEndpoint": "dd1763d",
+  "environment": {
+    "dockerImage": "project production image, node:22-alpine base",
+    "dockerServerVersion": "29.10.1",
+    "dockerResourceLimit": "0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL",
+    "hostNode": "v24.22.3",
+    "storageMode": "isolated PostgreSQL profile volume node_project_2026_profile_postgres_data (host port 5440)",
+    "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
+  },
+  "load": {
+    "command": "node --experimental-strip-types scripts/load-test.ts (all existing Track 1 scenarios)",
+    "result": "completed",
+    "seedCounts": {
+      "users": 2000,
+      "tournaments": 300,
+      "activeTournaments": 250,
+      "openTournaments": 50,
+      "registrations": 12500,
+      "matches": 25500,
+      "matchSets": 51000,
+      "totalRows": 91300
+    }
+  },
+  "runtime": {
+    "metricsFile": "runtime-metrics.jsonl",
+    "cpuAndHeapProfiles": "node/ (CPU.20261215.125908.8.0.001.cpuprofile, CPU.20261215.125914.28.0.001.cpuprofile, CPU.20261215.125915.1.0.001.cpuprofile, Heap.20261215.125908.8.0.002.heapprofile, Heap.20261215.125914.28.0.002.heapprofile, Heap.20261215.125915.1.0.002.heapprofile)",
+    "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait.",
+    "durationSeconds": 147.38,
+    "sampleCount": 106,
+    "summary": {
+      "eventLoopUtilizationAverage": 0.6793,
+      "eventLoopUtilizationPeak": 1,
+      "eventLoopIdleProxyAverage": 0.3207,
+      "eventLoopDelayP95PeakMs": 5150.61,
+      "peakMemoryMiB": {
+        "rss": 119.67,
+        "heapUsed": 26.99,
+        "heapTotal": 31.2,
+        "external": 2.68
+      }
+    }
+  },
+  "database": {
+    "plansDirectory": "database/",
+    "status": "captured",
+    "note": "4 representative, read-only execution plans captured.",
+    "optimizations": [
+      "matches(tournament_id, round, id): supports bracket filtering and result order.",
+      "matches(player1_id, status) and matches(player2_id, status): support the two completed-match lookups used by player statistics.",
+      "PostgresTournamentRepository.findAll: reads tournaments.current_players directly instead of scanning all registrations with _count.",
+      "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writev overhead."
+    ]
+  },
+  "frontend": {
+    "status": "measured",
+    "note": "Lighthouse reports loaded from reports/lighthouse/ (before.html and after.html). INP requires real browser user interaction and is recorded via WebVitalsFooter.",
+    "lighthouseReports": {
+      "before": {
+        "fetchTime": "2026-12-14T16:56:54.319Z",
+        "scores": {
+          "performance": 92,
+          "accessibility": 87,
+          "best-practices": 100,
+          "seo": 83
+        },
+        "metrics": {
+          "FCP": "0.4 s",
+          "LCP": "0.5 s",
+          "CLS": "0.174",
+          "TBT": "0 ms",
+          "SI": "0.4 s"
+        }
+      },
+      "after": {
+        "fetchTime": "2026-12-14T17:26:48.660Z",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 92
+        },
+        "metrics": {
+          "FCP": "0.4 s",
+          "LCP": "0.5 s",
+          "CLS": "0.001",
+          "TBT": "0 ms",
+          "SI": "0.4 s"
+        }
+      }
+    }
+  },
+  "comparison": {
+    "baselineLabel": "2026-12-15T12-05-15-134Z",
+    "beforeAfter": "compared",
+    "note": "Compared with the latest completed report having the same HEAD SHA, seeded row counts, Track 1 workload parameters, and Docker resource limits. The working tree was dirty for both runs; see each report's Git state.",
+    "previousProfile": "2026-12-15T12-05-15-134Z",
+    "scenarios": [
+      {
+        "name": "tournaments-list",
+        "p95BeforeMs": 4363.89,
+        "p95AfterMs": 1720.77,
+        "p95ChangePercent": -60.57,
+        "rpsBefore": 10.78,
+        "rpsAfter": 28.9,
+        "rpsChangePercent": 168.09,
+        "errorsBefore": 22,
+        "errorsAfter": 0
+      },
+      {
+        "name": "bracket-read",
+        "p95BeforeMs": 8878.23,
+        "p95AfterMs": 5385.62,
+        "p95ChangePercent": -39.34,
+        "rpsBefore": 0.29,
+        "rpsAfter": 20.9,
+        "rpsChangePercent": 7106.9,
+        "errorsBefore": 76,
+        "errorsAfter": 0
+      },
+      {
+        "name": "user-stats",
+        "p95BeforeMs": 6698.46,
+        "p95AfterMs": 838.86,
+        "p95ChangePercent": -87.48,
+        "rpsBefore": 0.6,
+        "rpsAfter": 37.4,
+        "rpsChangePercent": 6133.33,
+        "errorsBefore": 92,
+        "errorsAfter": 40
+      },
+      {
+        "name": "mixed-workload",
+        "p95BeforeMs": 5769.19,
+        "p95AfterMs": 0,
+        "p95ChangePercent": -100,
+        "rpsBefore": 4.41,
+        "rpsAfter": 0,
+        "rpsChangePercent": -100,
+        "errorsBefore": 0,
+        "errorsAfter": 80
+      }
+    ]
+  }
+}

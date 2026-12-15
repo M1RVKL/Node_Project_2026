@@ -1,0 +1,10 @@
+# user-stats-player1-matches
+# User activity relation query for completed matches as player 1.
+# Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.
+
+Seq Scan on matches  (cost=0.00..1049.50 rows=12 width=92) (actual time=0.009..3.353 rows=15 loops=1)
+  Filter: ((score_player1 IS NOT NULL) AND (score_player2 IS NOT NULL) AND (player1_id = '00000001-0000-4000-8000-000000000001'::text) AND (status = 'completed'::text))
+  Rows Removed by Filter: 25485
+  Buffers: shared hit=667
+Planning Time: 0.230 ms
+Execution Time: 3.366 ms
