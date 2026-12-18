@@ -15,6 +15,7 @@ import { type DbClient, prisma as defaultPrisma } from "./db.js";
 import { InMemoryMatchRepository } from "./match/inMemoryMatch.repository.js";
 import { MatchService } from "./match/match.service.js";
 import type { IMatchRepository } from "./match/match.types.js";
+import { PrismaMatchRepository } from "./match/prismaMatch.repository.js";
 import { registerMatchRoutes } from "./match/routes.js";
 import { PostgresTournamentRepository } from "./registration/postgres.repository.js";
 import { registerTournamentRoutes } from "./registration/routes.js";
@@ -60,17 +61,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     bracketRepository = new PrismaBracketRepository(
       prismaClient as PrismaClient,
     );
-    matchRepository = {
-      findMatchDetailsById: async () => {
-        throw new Error("PrismaMatchRepository is not wired yet");
-      },
-      findMatchesByTournamentId: async () => {
-        throw new Error("PrismaMatchRepository is not wired yet");
-      },
-      runInTransaction: async () => {
-        throw new Error("PrismaMatchRepository is not wired yet");
-      },
-    };
+    matchRepository = new PrismaMatchRepository(prismaClient as PrismaClient);
     tournamentRepository = new PostgresTournamentRepository(
       prismaClient as DbClient,
     );

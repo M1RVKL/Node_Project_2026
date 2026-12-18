@@ -48,4 +48,4 @@ BracketModule взаємодіє з MatchModule через публічний Fa
 
 ## Статус реалізації
 
-На поточному етапі визначено структуру та відповідальність модуля. Бізнес-логіка, API та автоматизовані тести потребують подальшої реалізації.
+Модуль реалізовано за шаруватою архітектурою: тонкі HTTP-роути (`routes.ts`) → `MatchService` (`match.service.ts`) → контракт `IMatchRepository` (`match.types.ts`) із реалізаціями `InMemoryMatchRepository` (`inMemoryMatch.repository.ts`) та `PrismaMatchRepository` (`prismaMatch.repository.ts`), підключеними через `buildApp` за `STORAGE_MODE`. Підтримано транзакційну ідемпотентність, блокування турніру (`FOR UPDATE`), уніфіковану обробку помилок `AppError` і структуроване логування з `businessProcessId`, а також unit-, integration- та E2E-тести.

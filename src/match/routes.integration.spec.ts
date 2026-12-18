@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
@@ -209,7 +210,14 @@ describe("Match routes integration", () => {
     });
 
     expect(secondResponse.statusCode).toBe(409);
-    expect(secondResponse.json().error).toBe("Idempotency key conflict");
+    expect(secondResponse.json()).toEqual({
+      error: {
+        code: "CONFLICT",
+        message: "Idempotency key conflict",
+        businessProcessId: expect.any(String),
+        details: null,
+      },
+    });
   });
   it("registers a dispute for a match", async () => {
     const { match } = await createTestMatch();
@@ -380,7 +388,14 @@ describe("Match routes integration", () => {
     expect(statuses).toEqual([200, 409]);
 
     const conflictResponse = responses.find((r) => r.statusCode === 409);
-    expect(conflictResponse?.json().error).toBe("Idempotency key conflict");
+    expect(conflictResponse?.json()).toEqual({
+      error: {
+        code: "CONFLICT",
+        message: "Idempotency key conflict",
+        businessProcessId: expect.any(String),
+        details: null,
+      },
+    });
   });
 
   it("rejects concurrent score submission with a different idempotency key once match is claimed", async () => {
@@ -421,7 +436,14 @@ describe("Match routes integration", () => {
     expect(statuses).toEqual([200, 409]);
 
     const conflictResponse = responses.find((r) => r.statusCode === 409);
-    expect(conflictResponse?.json().error).toBe("Match is no longer pending");
+    expect(conflictResponse?.json()).toEqual({
+      error: {
+        code: "CONFLICT",
+        message: "Match is no longer pending",
+        businessProcessId: expect.any(String),
+        details: null,
+      },
+    });
 
     const savedSets = await prisma.matchSet.findMany({
       where: { matchId: match.id },
@@ -688,5 +710,154 @@ describe("Match routes integration", () => {
     expect(body.match.scorePlayer1).toBe(2);
     expect(body.match.scorePlayer2).toBe(1);
     expect(body.match.sets).toHaveLength(3);
+  });
+
+  it("GET /tournaments/:id/matches returns 404 for missing tournament and ordered sets for existing tournament", async () => {
+    const missingRes = await app.inject({
+      method: "GET",
+      url: `/tournaments/${randomUUID()}/matches`,
+      headers: {
+        "x-business-process-id": "bp-int-missing-tournament",
+      },
+    });
+
+    expect(missingRes.statusCode).toBe(404);
+    expect(missingRes.json()).toEqual({
+      error: {
+        code: "NOT_FOUND",
+        message: "Tournament not found",
+        businessProcessId: "bp-int-missing-tournament",
+        details: null,
+      },
+    });
+
+    const { match, player1, tournament } = await createTestMatch();
+
+    const scoreRes = await app.inject({
+      method: "POST",
+      url: `/matches/${match.id}/score`,
+      headers: {
+        "x-idempotency-key": randomUUID(),
+        "x-user-id": player1.id,
+      },
+      payload: {
+        sets: [
+          { player1: 11, player2: 6 },
+          { player1: 8, player2: 11 },
+          { player1: 11, player2: 9 },
+        ],
+      },
+    });
+    expect(scoreRes.statusCode).toBe(200);
+
+    const listRes = await app.inject({
+      method: "GET",
+      url: `/tournaments/${tournament.id}/matches`,
+    });
+
+    expect(listRes.statusCode).toBe(200);
+    const matches = listRes.json() as Array<{
+      id: string;
+      sets: Array<{ setNumber: number }>;
+    }>;
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.id).toBe(match.id);
+    expect(matches[0]?.sets.map((s) => s.setNumber)).toEqual([1, 2, 3]);
+  });
+
+  it("GET /tournaments/:id/matches executes a constant number of SQL queries (no N+1)", async () => {
+    const createTournamentWithMatches = async (matchCount: number) => {
+      const suffix = randomUUID();
+      const player1 = await prisma.user.create({
+        data: {
+          email: `nplus1-p1-${suffix}@example.com`,
+          name: "N+1 Player 1",
+        },
+      });
+      const player2 = await prisma.user.create({
+        data: {
+          email: `nplus1-p2-${suffix}@example.com`,
+          name: "N+1 Player 2",
+        },
+      });
+      createdUserIds.push(player1.id, player2.id);
+
+      const tournament = await prisma.tournament.create({
+        data: {
+          title: `N+1 Check ${matchCount} ${suffix}`,
+          maxPlayers: 16,
+          currentPlayers: 2,
+          status: "in_progress",
+        },
+      });
+      createdTournamentIds.push(tournament.id);
+
+      for (let i = 0; i < matchCount; i += 1) {
+        const match = await prisma.match.create({
+          data: {
+            tournamentId: tournament.id,
+            player1Id: player1.id,
+            player2Id: player2.id,
+            status: "completed",
+            round: 1,
+            bracketPosition: i,
+            scorePlayer1: 2,
+            scorePlayer2: 0,
+          },
+        });
+        await prisma.matchSet.createMany({
+          data: [
+            { matchId: match.id, setNumber: 1, player1: 11, player2: 6 },
+            { matchId: match.id, setNumber: 2, player1: 11, player2: 8 },
+          ],
+        });
+      }
+
+      return tournament.id;
+    };
+
+    const smallTournamentId = await createTournamentWithMatches(2);
+    const largeTournamentId = await createTournamentWithMatches(6);
+
+    const trackedPrisma = new PrismaClient({
+      log: [{ emit: "event", level: "query" }],
+    });
+    let sqlQueryCount = 0;
+    trackedPrisma.$on("query", () => {
+      sqlQueryCount += 1;
+    });
+
+    const trackedApp = buildApp({
+      storageMode: "prisma",
+      prisma: trackedPrisma,
+    });
+    await trackedApp.ready();
+
+    try {
+      sqlQueryCount = 0;
+      const smallRes = await trackedApp.inject({
+        method: "GET",
+        url: `/tournaments/${smallTournamentId}/matches`,
+      });
+      expect(smallRes.statusCode).toBe(200);
+      expect(smallRes.json()).toHaveLength(2);
+      const queriesForTwoMatches = sqlQueryCount;
+
+      sqlQueryCount = 0;
+      const largeRes = await trackedApp.inject({
+        method: "GET",
+        url: `/tournaments/${largeTournamentId}/matches`,
+      });
+      expect(largeRes.statusCode).toBe(200);
+      expect(largeRes.json()).toHaveLength(6);
+      const queriesForSixMatches = sqlQueryCount;
+
+      expect(queriesForTwoMatches).toBeGreaterThan(0);
+      expect(queriesForTwoMatches).toBeLessThanOrEqual(4);
+      expect(queriesForSixMatches).toBe(queriesForTwoMatches);
+    } finally {
+      await trackedApp.close();
+      await trackedPrisma.$disconnect();
+    }
   });
 });
