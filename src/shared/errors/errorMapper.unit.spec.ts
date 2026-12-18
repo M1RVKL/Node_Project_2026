@@ -152,6 +152,32 @@ describe("mapToAppError", () => {
     }
   });
 
+  it("maps PrismaClientInitializationError with errorCode or without code to DatabaseUnavailableError (503)", () => {
+    const withErrorCode = Object.assign(
+      new Error("Can't reach database server"),
+      {
+        name: "PrismaClientInitializationError",
+        errorCode: "P1001",
+      },
+    );
+    const withoutErrorCode = Object.assign(
+      new Error("Unable to connect to database"),
+      {
+        name: "PrismaClientInitializationError",
+      },
+    );
+
+    for (const dbError of [withErrorCode, withoutErrorCode]) {
+      const mapped = mapToAppError(dbError);
+
+      expect(mapped).toBeInstanceOf(DatabaseUnavailableError);
+      expect(mapped.statusCode).toBe(503);
+      expect(mapped.code).toBe("DATABASE_UNAVAILABLE");
+      expect(mapped.message).toBe("Database is temporarily unavailable");
+      expect(mapped.isOperational).toBe(true);
+    }
+  });
+
   it("maps client FastifyError (statusCode 400-499) to ValidationError (400)", () => {
     const invalidJsonError = Object.assign(
       new Error(
