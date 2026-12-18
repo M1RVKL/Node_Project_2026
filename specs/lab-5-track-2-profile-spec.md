@@ -16,7 +16,7 @@
 
 ### 3.1. Входить у межі системи
 
-- Профілювання Node.js: CPU, I/O wait, Event Loop та використання RAM.
+- Профілювання Node.js: CPU, Event Loop idle proxy (прямий I/O wait у Node.js недоступний), Event Loop та використання RAM.
 - Аналіз PostgreSQL через `EXPLAIN (ANALYZE, BUFFERS)`.
 - Оптимізація SQL-запитів, додавання індексів і Prisma-міграцій.
 - Аудит frontend за допомогою Lighthouse та Web Vitals.

@@ -2,13 +2,13 @@
 # Optimized listing query reading precomputed current_players without scanning registrations.
 # Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.
 
-Sort  (cost=25.34..26.09 rows=300 width=90) (actual time=0.117..0.126 rows=300 loops=1)
+Sort  (cost=25.34..26.09 rows=300 width=90) (actual time=0.140..0.150 rows=300 loops=1)
   Sort Key: created_at DESC
   Sort Method: quicksort  Memory: 59kB
   Buffers: shared hit=10
-  ->  Seq Scan on tournaments  (cost=0.00..13.00 rows=300 width=90) (actual time=0.008..0.035 rows=300 loops=1)
+  ->  Seq Scan on tournaments  (cost=0.00..13.00 rows=300 width=90) (actual time=0.006..0.043 rows=300 loops=1)
         Buffers: shared hit=10
 Planning:
-  Buffers: shared hit=40
-Planning Time: 0.340 ms
-Execution Time: 0.173 ms
+  Buffers: shared hit=42
+Planning Time: 0.417 ms
+Execution Time: 0.206 ms

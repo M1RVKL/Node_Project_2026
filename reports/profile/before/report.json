@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:41:19.813Z",
+  "generatedAt": "2026-12-17T23:39:42.984Z",
   "gitSha": "be0497ebe1104939fa1802627ecfbf8be2eefbc8",
   "sourceDigest": "b511b04a7ad5",
   "gitBranch": "detached@be0497e",
@@ -8,9 +8,9 @@
   "versionEndpoint": "be0497e",
   "environment": {
     "dockerImage": "project production image, node:22-alpine base",
-    "dockerServerVersion": "29.10.1",
+    "dockerServerVersion": "29.4.3",
     "dockerResourceLimit": "0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL",
-    "hostNode": "v24.22.3",
+    "hostNode": "v24.21.0",
     "storageMode": "isolated PostgreSQL profile volume node_project_2026_profile_postgres_data (host port 5440)",
     "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
   },
@@ -30,22 +30,23 @@
   },
   "runtime": {
     "metricsFile": "runtime-metrics.jsonl",
-    "cpuAndHeapProfiles": "cpu/ (CPU.20261215.174304.7.0.001.cpuprofile, CPU.20261215.174309.1.0.001.cpuprofile, CPU.20261215.174309.28.0.001.cpuprofile), heap/ (Heap.20261215.174304.7.0.002.heapprofile, Heap.20261215.174309.1.0.002.heapprofile, Heap.20261215.174309.28.0.002.heapprofile)",
+    "cpuAndHeapProfiles": "cpu/ (CPU.20261217.234200.7.0.001.cpuprofile, CPU.20261217.234203.27.0.001.cpuprofile, CPU.20261217.234204.1.0.001.cpuprofile), heap/ (Heap.20261217.234200.7.0.002.heapprofile, Heap.20261217.234203.27.0.002.heapprofile, Heap.20261217.234204.1.0.002.heapprofile)",
     "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait.",
-    "durationSeconds": 141.95,
-    "sampleCount": 129,
+    "durationSeconds": 140.95,
+    "sampleCount": 127,
     "summary": {
-      "eventLoopUtilizationAverage": 0.7367,
-      "eventLoopUtilizationPeak": 1,
-      "eventLoopIdleProxyAverage": 0.2633,
-      "eventLoopDelayP95PeakMs": 417.86,
+      "eventLoopUtilizationAverage": 0.7598,
+      "eventLoopUtilizationPeak": 0.9746,
+      "eventLoopIdleProxyAverage": 0.2402,
+      "eventLoopDelayP95PeakMs": 368.84,
       "peakMemoryMiB": {
-        "rss": 121.53,
-        "heapUsed": 25.53,
-        "heapTotal": 31.7,
-        "external": 2.64
+        "rss": 127,
+        "heapUsed": 26.71,
+        "heapTotal": 34.7,
+        "external": 2.65
       }
-    }
+    },
+    "collector": "external-preload (scripts/externalRuntimeMetrics.cjs, buffered flush on exit)"
   },
   "database": {
     "plansDirectory": "database/",

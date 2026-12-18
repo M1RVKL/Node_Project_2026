@@ -2,36 +2,36 @@
 # Representative bracket read with match order and both player joins.
 # Representative SQL equivalent to the application's access path; Prisma's generated SQL is not captured verbatim.
 
-Sort  (cost=411.07..411.33 rows=102 width=258) (actual time=1.388..1.393 rows=102 loops=1)
+Sort  (cost=415.76..416.01 rows=102 width=258) (actual time=1.901..1.908 rows=102 loops=1)
   Sort Key: m.round, m.id
   Sort Method: quicksort  Memory: 53kB
   Buffers: shared hit=144
-  ->  Hash Join  (cost=214.69..407.67 rows=102 width=258) (actual time=1.242..1.329 rows=102 loops=1)
+  ->  Hash Join  (cost=214.69..412.36 rows=102 width=258) (actual time=1.634..1.725 rows=102 loops=1)
         Hash Cond: (m.player2_id = p2.id)
         Buffers: shared hit=144
-        ->  Nested Loop  (cost=107.68..300.40 rows=102 width=214) (actual time=0.696..0.757 rows=102 loops=1)
+        ->  Nested Loop  (cost=107.68..305.09 rows=102 width=214) (actual time=0.802..0.865 rows=102 loops=1)
               Buffers: shared hit=82
-              ->  Index Only Scan using tournaments_pkey on tournaments t  (cost=0.27..4.29 rows=1 width=37) (actual time=0.020..0.021 rows=1 loops=1)
+              ->  Index Only Scan using tournaments_pkey on tournaments t  (cost=0.27..8.29 rows=1 width=37) (actual time=0.037..0.038 rows=1 loops=1)
                     Index Cond: (id = '00000002-0000-4000-8000-000000000001'::text)
-                    Heap Fetches: 0
-                    Buffers: shared hit=3
-              ->  Hash Join  (cost=107.41..295.09 rows=102 width=214) (actual time=0.675..0.726 rows=102 loops=1)
+                    Heap Fetches: 1
+                    Buffers: shared hit=4
+              ->  Hash Join  (cost=107.41..295.78 rows=102 width=214) (actual time=0.763..0.818 rows=102 loops=1)
                     Hash Cond: (m.player1_id = p1.id)
-                    Buffers: shared hit=79
-                    ->  Index Scan using matches_tournament_id_round_id_idx on matches m  (cost=0.41..187.82 rows=102 width=170) (actual time=0.021..0.050 rows=102 loops=1)
+                    Buffers: shared hit=78
+                    ->  Index Scan using matches_tournament_id_round_id_idx on matches m  (cost=0.41..188.51 rows=102 width=170) (actual time=0.023..0.053 rows=102 loops=1)
                           Index Cond: (tournament_id = '00000002-0000-4000-8000-000000000001'::text)
-                          Buffers: shared hit=17
-                    ->  Hash  (cost=82.00..82.00 rows=2000 width=81) (actual time=0.503..0.503 rows=2000 loops=1)
+                          Buffers: shared hit=16
+                    ->  Hash  (cost=82.00..82.00 rows=2000 width=81) (actual time=0.721..0.721 rows=2000 loops=1)
                           Buckets: 2048  Batches: 1  Memory Usage: 237kB
                           Buffers: shared hit=62
-                          ->  Seq Scan on users p1  (cost=0.00..82.00 rows=2000 width=81) (actual time=0.012..0.148 rows=2000 loops=1)
+                          ->  Seq Scan on users p1  (cost=0.00..82.00 rows=2000 width=81) (actual time=0.002..0.203 rows=2000 loops=1)
                                 Buffers: shared hit=62
-        ->  Hash  (cost=82.00..82.00 rows=2000 width=81) (actual time=0.530..0.531 rows=2000 loops=1)
+        ->  Hash  (cost=82.00..82.00 rows=2000 width=81) (actual time=0.812..0.812 rows=2000 loops=1)
               Buckets: 2048  Batches: 1  Memory Usage: 237kB
               Buffers: shared hit=62
-              ->  Seq Scan on users p2  (cost=0.00..82.00 rows=2000 width=81) (actual time=0.017..0.157 rows=2000 loops=1)
+              ->  Seq Scan on users p2  (cost=0.00..82.00 rows=2000 width=81) (actual time=0.007..0.251 rows=2000 loops=1)
                     Buffers: shared hit=62
 Planning:
-  Buffers: shared hit=119
-Planning Time: 1.450 ms
-Execution Time: 1.575 ms
+  Buffers: shared hit=116
+Planning Time: 1.749 ms
+Execution Time: 2.376 ms

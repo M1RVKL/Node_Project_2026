@@ -1,27 +1,28 @@
 # Profiling run before
 
-- **Generated:** 2026-12-15T17:41:19.813Z
+- **Generated:** 2026-12-17T23:39:42.984Z
 - **Git SHA:** `be0497ebe1104939fa1802627ecfbf8be2eefbc8` (GET /version: `be0497e`), **Source digest:** `b511b04a7ad5`
 - **Git state:** branch `detached@be0497e`; working tree clean.
 - **Environment:** project production image, node:22-alpine base; limits: 0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL.
-- **Docker Engine:** 29.10.1.
-- **Host Node:** v24.22.3; load generator: Track 1 autocannon script.
+- **Docker Engine:** 29.4.3.
+- **Host Node:** v24.21.0; load generator: Track 1 autocannon script.
 - **Seed counts:** {"users":2000,"tournaments":300,"activeTournaments":250,"openTournaments":50,"registrations":12500,"matches":25500,"matchSets":51000,"totalRows":91300}
-- **Profile duration:** 141.95 seconds; runtime samples: 129.
+- **Profile duration:** 140.95 seconds; runtime samples: 127.
 - **Load runner:** completed. See [Track 1 load report](../load/profile-before-be0497e.md).
 
 ## Runtime artifacts
 
-- CPU and heap: `cpu/ (CPU.20261215.174304.7.0.001.cpuprofile, CPU.20261215.174309.1.0.001.cpuprofile, CPU.20261215.174309.28.0.001.cpuprofile), heap/ (Heap.20261215.174304.7.0.002.heapprofile, Heap.20261215.174309.1.0.002.heapprofile, Heap.20261215.174309.28.0.002.heapprofile)`
+- CPU and heap: `cpu/ (CPU.20261217.234200.7.0.001.cpuprofile, CPU.20261217.234203.27.0.001.cpuprofile, CPU.20261217.234204.1.0.001.cpuprofile), heap/ (Heap.20261217.234200.7.0.002.heapprofile, Heap.20261217.234203.27.0.002.heapprofile, Heap.20261217.234204.1.0.002.heapprofile)`
 - CPU analysis: [cpu-analysis.md](cpu-analysis.md)
 - RAM, Event Loop Utilization and event-loop delay samples: `runtime-metrics.jsonl` (one JSON object per second).
 - I/O wait: Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait.
 
 ## Runtime summary
 
-- Average / peak Event Loop Utilization: 0.7367 / 1.
-- Average idle proxy: 0.2633 (context only, not I/O wait). Max 1s-interval Event Loop delay p95 (`eventLoopDelayP95PeakMs`, worst single 1-second bucket, not overall test p95): 417.86 ms.
-- Peak sampled memory (MiB): {"rss":121.53,"heapUsed":25.53,"heapTotal":31.7,"external":2.64}.
+- Collector: external-preload (scripts/externalRuntimeMetrics.cjs, buffered flush on exit).
+- Average / peak Event Loop Utilization: 0.7598 / 0.9746.
+- Average idle proxy: 0.2402 (context only, not I/O wait). Max 1s-interval Event Loop delay p95 (`eventLoopDelayP95PeakMs`, worst single 1-second bucket, not overall test p95): 368.84 ms.
+- Peak sampled memory (MiB): {"rss":127,"heapUsed":26.71,"heapTotal":34.7,"external":2.65}.
 
 ## PostgreSQL
 
