@@ -3,6 +3,11 @@ import type {
   RegistrationRecord,
   TournamentRecord,
 } from "../bracket/bracket.types.js";
+import type {
+  IdempotencyKeyRecord,
+  MatchDisputeRecord,
+  MatchSetRecord,
+} from "../match/match.types.js";
 import type { UserRecord } from "../users/user.types.js";
 
 export interface InMemoryStore {
@@ -10,6 +15,9 @@ export interface InMemoryStore {
   tournaments: Map<string, TournamentRecord>;
   registrations: Map<string, RegistrationRecord>;
   matches: Map<string, MatchRecord>;
+  matchSets: Map<string, MatchSetRecord>;
+  matchDisputes: Map<string, MatchDisputeRecord>;
+  idempotencyKeys: Map<string, IdempotencyKeyRecord>;
 }
 
 export const SEED_IDS = {
@@ -31,6 +39,9 @@ export function createEmptyInMemoryStore(): InMemoryStore {
     tournaments: new Map(),
     registrations: new Map(),
     matches: new Map(),
+    matchSets: new Map(),
+    matchDisputes: new Map(),
+    idempotencyKeys: new Map(),
   };
 }
 

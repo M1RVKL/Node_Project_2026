@@ -65,7 +65,19 @@ function getErrorCode(error: unknown): string | undefined {
     return undefined;
   }
 
-  return typeof error.code === "string" ? error.code : undefined;
+  if (typeof error.code === "string") {
+    return error.code;
+  }
+
+  if (typeof error.errorCode === "string") {
+    return error.errorCode;
+  }
+
+  return undefined;
+}
+
+function isPrismaInitializationError(error: unknown): boolean {
+  return isRecord(error) && error.name === "PrismaClientInitializationError";
 }
 
 function isFastifyClientError(error: unknown): error is FastifyClientError {
@@ -124,6 +136,10 @@ export function mapToAppError(error: unknown): AppError {
     if (createError !== undefined) {
       return createError();
     }
+  }
+
+  if (isPrismaInitializationError(error)) {
+    return new DatabaseUnavailableError("Database is temporarily unavailable");
   }
 
   if (isFastifyClientError(error)) {
