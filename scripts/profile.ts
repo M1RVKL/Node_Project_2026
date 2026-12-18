@@ -68,6 +68,7 @@ interface ProfileReport {
     result: "pending" | "completed" | "failed" | "not-started";
   };
   runtime: {
+    collector?: string;
     metricsFile: string;
     cpuAndHeapProfiles: string;
     durationSeconds?: number;
@@ -627,6 +628,8 @@ async function attachComparison(report: ProfileReport): Promise<void> {
         prior.load.result !== "completed" ||
         prior.database.status !== "captured" ||
         !prior.workingTreeClean ||
+        (prior.runtime.collector ?? "unknown") !==
+          (report.runtime.collector ?? "unknown") ||
         prior.environment.dockerResourceLimit !==
           report.environment.dockerResourceLimit ||
         JSON.stringify(prior.load.seedCounts) !==
@@ -920,7 +923,7 @@ async function main(): Promise<void> {
         "matches(tournament_id, round, id): supports bracket filtering and result order.",
         "matches(player1_id, status) and matches(player2_id, status): support the two completed-match lookups used by player statistics.",
         "PostgresTournamentRepository.findAll: reads tournaments.current_players directly instead of scanning all registrations with _count.",
-        "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writev overhead.",
+        "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writeString overhead.",
       ];
     }
   } catch (error) {
@@ -933,18 +936,15 @@ async function main(): Promise<void> {
 
   await writeJson(resolve(OUTPUT_DIR, "report.json"), report);
   console.log("Starting the production image with CPU/heap profiling enabled.");
-  const useExternalMetrics = !existsSync(
-    resolve(TARGET_DIR, "src/profiling/runtimeMetrics.ts"),
-  );
   const composeEnv = {
     ...process.env,
     GIT_SHA,
     APP_BUILD_CONTEXT: TARGET_DIR,
     PROFILE_OUTPUT_DIR: `./reports/profile/${PROFILE_LABEL}`,
-    PROFILE_EXTERNAL_METRICS: useExternalMetrics ? "1" : "0",
-    PROFILE_NODE_PRELOAD: useExternalMetrics
-      ? "--require /app/profiling-preload/externalRuntimeMetrics.cjs"
-      : "",
+    PROFILE_INTERNAL_METRICS_PATH: "",
+    PROFILE_EXTERNAL_METRICS: "1",
+    PROFILE_NODE_PRELOAD:
+      "--require /app/profiling-preload/externalRuntimeMetrics.cjs",
   };
   const buildExit = await runCommand(
     "docker",
@@ -1045,6 +1045,19 @@ async function main(): Promise<void> {
         };
       }
     }
+    const metricsMetaPath = `${metricsPath}.meta.json`;
+    if (existsSync(metricsMetaPath)) {
+      try {
+        const meta = JSON.parse(await readFile(metricsMetaPath, "utf8")) as {
+          collector?: unknown;
+        };
+        if (typeof meta.collector === "string" && meta.collector.trim()) {
+          report.runtime.collector = meta.collector.trim();
+        }
+      } catch {
+        // Ignore malformed metadata
+      }
+    }
     const nodeDir = resolve(OUTPUT_DIR, "node");
     const cpuDir = resolve(OUTPUT_DIR, "cpu");
     const heapDir = resolve(OUTPUT_DIR, "heap");
@@ -1109,6 +1122,7 @@ function renderReport(report: ProfileReport): string {
     "",
     "## Runtime summary",
     "",
+    `- Collector: ${report.runtime.collector ?? "not recorded"}.`,
     `- Average / peak Event Loop Utilization: ${report.runtime.summary?.eventLoopUtilizationAverage ?? "not captured"} / ${report.runtime.summary?.eventLoopUtilizationPeak ?? "not captured"}.`,
     `- Average idle proxy: ${report.runtime.summary?.eventLoopIdleProxyAverage ?? "not captured"} (context only, not I/O wait). Max 1s-interval Event Loop delay p95 (\`eventLoopDelayP95PeakMs\`, worst single 1-second bucket, not overall test p95): ${report.runtime.summary?.eventLoopDelayP95PeakMs ?? "not captured"} ms.`,
     `- Peak sampled memory (MiB): ${JSON.stringify(report.runtime.summary?.peakMemoryMiB ?? "not captured")}.`,

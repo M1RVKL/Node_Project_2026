@@ -1,182 +1,182 @@
 # CPU Profile Analysis
 
-## Profile: `CPU.20261215.174304.7.0.001.cpuprofile`
+## Profile: `CPU.20261217.234200.7.0.001.cpuprofile`
 
-- **Sampling duration:** 5140.06 ms
-- **Total sampled CPU time:** 5139.80 ms (1345 samples)
-- **Active (non-idle) CPU time:** 4672.85 ms
-- **Breakdown:** application 0.00 ms (0%), dependencies 1198.86 ms (23.33%), Node runtime/native 3147.56 ms (61.24%), GC 326.42 ms (6.35%), idle 466.95 ms (9.09%).
+- **Sampling duration:** 3426.15 ms
+- **Total sampled CPU time:** 3426.04 ms (1299 samples)
+- **Active (non-idle) CPU time:** 2699.96 ms
+- **Breakdown:** application 0.00 ms (0%), dependencies 838.86 ms (24.48%), Node runtime/native 1696.02 ms (49.5%), GC 165.08 ms (4.82%), idle 726.08 ms (21.19%).
 - **Logging cost (`pino` / `sonic-boom` / `shared/logger` stacks only, excluding HTTP sockets):** 0.00 ms (0% of total sampled time, 0% of active CPU time).
-- **HTTP socket I/O cost (`node:_http_*` / `node:net` / `Socket._write*`, excluding logging):** 69.82 ms (1.36% of total sampled time, 1.49% of active CPU time).
+- **HTTP socket I/O cost (`node:_http_*` / `node:net` / `Socket._write*`, excluding logging):** 8.40 ms (0.25% of total sampled time, 0.31% of active CPU time).
 
 ### Top functions by self time (non-idle)
 
 | Function | Category | Self (ms) | Self (%) | Total (ms) | Total (%) | Location |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `wrapSafe` | nodeRuntime | 1358.13 | 26.42% | 1361.51 | 26.49% | `node:internal/modules/cjs/loader:1670` |
-| `(garbage collector)` | gc | 326.42 | 6.35% | 326.42 | 6.35% | `native:-1` |
-| `internalModuleStat` | nodeRuntime | 219.00 | 4.26% | 219.00 | 4.26% | `native:-1` |
-| `compileForInternalLoader` | nodeRuntime | 214.44 | 4.17% | 228.01 | 4.44% | `node:internal/bootstrap/realm:384` |
-| `readFileUtf8` | nodeRuntime | 213.81 | 4.16% | 213.81 | 4.16% | `native:-1` |
-| `(anonymous)` | dependencies | 137.10 | 2.67% | 138.19 | 2.69% | `file:///app/node_modules/prisma/build/index.js:171` |
-| `(anonymous)` | dependencies | 132.15 | 2.57% | 439.61 | 8.55% | `file:///app/node_modules/prisma/build/index.js:1` |
-| `(anonymous)` | nodeRuntime | 123.36 | 2.40% | 1878.38 | 36.55% | `node:internal/modules/cjs/loader:1518` |
-| `spawn` | nodeRuntime | 75.80 | 1.47% | 80.39 | 1.56% | `node:internal/child_process:353` |
-| `loadConfig` | dependencies | 61.80 | 1.20% | 122.92 | 2.39% | `file:///app/node_modules/c12/dist/shared/c12.BXpNC6YI.mjs:123` |
-| `decodeUTF8` | nodeRuntime | 59.91 | 1.17% | 59.91 | 1.17% | `native:-1` |
-| `(program)` | nodeRuntime | 59.69 | 1.16% | 59.69 | 1.16% | `native:-1` |
-| `dlopen` | nodeRuntime | 55.69 | 1.08% | 55.69 | 1.08% | `native:-1` |
-| `read` | nodeRuntime | 46.53 | 0.91% | 46.53 | 0.91% | `native:-1` |
-| `customizedDeepmerge` | dependencies | 46.49 | 0.90% | 46.49 | 0.90% | `file:///app/node_modules/deepmerge-ts/dist/index.mjs:249` |
+| `readFileUtf8` | nodeRuntime | 605.63 | 17.68% | 605.63 | 17.68% | `native:-1` |
+| `wrapSafe` | nodeRuntime | 512.92 | 14.97% | 515.24 | 15.04% | `node:internal/modules/cjs/loader:1670` |
+| `internalModuleStat` | nodeRuntime | 165.40 | 4.83% | 165.40 | 4.83% | `native:-1` |
+| `(garbage collector)` | gc | 165.08 | 4.82% | 165.08 | 4.82% | `native:-1` |
+| `(anonymous)` | dependencies | 135.91 | 3.97% | 197.40 | 5.76% | `file:///app/node_modules/prisma/build/index.js:1` |
+| `parseSource` | nodeRuntime | 68.14 | 1.99% | 72.51 | 2.12% | `node:internal/deps/cjs-module-lexer/lexer:84` |
+| `(anonymous)` | dependencies | 68.13 | 1.99% | 1962.67 | 57.29% | `file:///app/node_modules/prisma/build/index.js:0` |
+| `lC` | dependencies | 59.43 | 1.73% | 59.43 | 1.73% | `file:///app/node_modules/prisma/build/index.js:307` |
+| `__require2` | dependencies | 59.32 | 1.73% | 110.89 | 3.24% | `file:///app/node_modules/@prisma/fetch-engine/dist/chunk-QGM4M3NI.js:37` |
+| `(anonymous)` | dependencies | 59.23 | 1.73% | 60.35 | 1.76% | `file:///app/node_modules/effect/dist/cjs/internal/configProvider/pathPatch.js:0` |
+| `makeTypeLiteralClass` | dependencies | 39.74 | 1.16% | 41.90 | 1.22% | `file:///app/node_modules/effect/dist/cjs/Schema.js:1406` |
+| `(anonymous)` | nodeRuntime | 39.68 | 1.16% | 2219.11 | 64.77% | `node:internal/modules/cjs/loader:1489` |
+| `(anonymous)` | dependencies | 39.55 | 1.15% | 48.32 | 1.41% | `file:///app/node_modules/effect/dist/cjs/FiberId.js:0` |
+| `Gue` | dependencies | 39.06 | 1.14% | 39.06 | 1.14% | `file:///app/node_modules/prisma/build/index.js:261` |
+| `(anonymous)` | dependencies | 35.71 | 1.04% | 78.92 | 2.30% | `file:///app/node_modules/effect/dist/cjs/internal/fiberRuntime.js:0` |
 
 ### Top functions by total (inclusive) time (non-idle)
 
 | Function | Category | Total (ms) | Total (%) | Self (ms) | Location |
 | --- | --- | ---: | ---: | ---: | --- |
-| `wrapModuleLoad` | nodeRuntime | 3562.74 | 69.32% | 21.60 | `node:internal/modules/cjs/loader:236` |
-| `(anonymous)` | nodeRuntime | 3560.92 | 69.28% | 13.52 | `node:internal/modules/cjs/loader:1192` |
-| `(anonymous)` | nodeRuntime | 3558.75 | 69.24% | 8.59 | `node:internal/modules/cjs/loader:1489` |
-| `(anonymous)` | nodeRuntime | 3503.06 | 68.16% | 5.72 | `node:internal/modules/cjs/loader:1877` |
-| `(anonymous)` | nodeRuntime | 3455.63 | 67.23% | 6.59 | `node:internal/modules/cjs/loader:1730` |
-| `(anonymous)` | nodeRuntime | 3421.50 | 66.57% | 0.00 | `node:internal/main/run_main_module:0` |
-| `executeUserEntryPoint` | nodeRuntime | 3376.67 | 65.70% | 0.00 | `node:internal/modules/run_main:156` |
-| `(anonymous)` | dependencies | 2451.89 | 47.70% | 42.71 | `file:///app/node_modules/prisma/build/index.js:0` |
-| `(anonymous)` | nodeRuntime | 1878.38 | 36.55% | 123.36 | `node:internal/modules/cjs/loader:1518` |
-| `require` | nodeRuntime | 1877.73 | 36.53% | 3.77 | `node:internal/modules/helpers:145` |
-| `(anonymous)` | dependencies | 1442.91 | 28.07% | 0.00 | `file:///app/node_modules/@prisma/config/dist/index.js:0` |
-| `(anonymous)` | dependencies | 1402.97 | 27.30% | 0.24 | `file:///app/node_modules/effect/dist/cjs/index.js:0` |
-| `wrapSafe` | nodeRuntime | 1361.51 | 26.49% | 1358.13 | `node:internal/modules/cjs/loader:1670` |
-| `(anonymous)` | dependencies | 439.61 | 8.55% | 132.15 | `file:///app/node_modules/prisma/build/index.js:1` |
-| `resolveForCJSWithHooks` | nodeRuntime | 398.26 | 7.75% | 6.45 | `node:internal/modules/cjs/loader:1020` |
+| `(anonymous)` | nodeRuntime | 2222.55 | 64.87% | 19.71 | `node:internal/modules/cjs/loader:1192` |
+| `wrapModuleLoad` | nodeRuntime | 2222.55 | 64.87% | 5.49 | `node:internal/modules/cjs/loader:236` |
+| `(anonymous)` | nodeRuntime | 2219.11 | 64.77% | 39.68 | `node:internal/modules/cjs/loader:1489` |
+| `(anonymous)` | nodeRuntime | 2215.82 | 64.68% | 2.20 | `node:internal/modules/cjs/loader:1877` |
+| `(anonymous)` | nodeRuntime | 2202.30 | 64.28% | 2.19 | `node:internal/modules/cjs/loader:1730` |
+| `(anonymous)` | nodeRuntime | 2130.37 | 62.18% | 0.00 | `node:internal/main/run_main_module:0` |
+| `executeUserEntryPoint` | nodeRuntime | 2120.26 | 61.89% | 0.00 | `node:internal/modules/run_main:156` |
+| `(anonymous)` | dependencies | 1962.67 | 57.29% | 68.13 | `file:///app/node_modules/prisma/build/index.js:0` |
+| `(anonymous)` | nodeRuntime | 1237.35 | 36.12% | 5.17 | `node:internal/modules/cjs/loader:1518` |
+| `require` | nodeRuntime | 1232.94 | 35.99% | 2.32 | `node:internal/modules/helpers:145` |
+| `(anonymous)` | dependencies | 864.41 | 25.23% | 1.10 | `file:///app/node_modules/@prisma/config/dist/index.js:0` |
+| `(anonymous)` | dependencies | 855.61 | 24.97% | 0.00 | `file:///app/node_modules/effect/dist/cjs/index.js:0` |
+| `readFileSync` | nodeRuntime | 619.72 | 18.09% | 6.48 | `node:fs:432` |
+| `readFileUtf8` | nodeRuntime | 605.63 | 17.68% | 605.63 | `native:-1` |
+| `wrapSafe` | nodeRuntime | 515.24 | 15.04% | 512.92 | `node:internal/modules/cjs/loader:1670` |
 
 ### Top non-idle call stacks
 
-- **869.27 ms (16.91%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> wrapSafe (node:internal/modules/cjs/loader:1670)`
-- **326.42 ms (6.35%):** `(garbage collector) (native:-1)`
-- **134.88 ms (2.62%):** `(anonymous) (file:///app/node_modules/prisma/build/index.js:175) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:1) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:175) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:1) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:171)`
-- **88.52 ms (1.72%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> wrapSafe (node:internal/modules/cjs/loader:1670)`
-- **86.38 ms (1.68%):** `(anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> (anonymous) (file:///app/node_modules/effect/dist/cjs/index.js:0) -> require (node:internal/modules/helpers:145) -> (anonymous) (node:internal/modules/cjs/loader:1518)`
-- **77.20 ms (1.50%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> loadBuiltinWithHooks (node:internal/modules/cjs/loader:1158) -> loadBuiltinModule (node:internal/modules/helpers:112) -> compileForPublicLoader (node:internal/bootstrap/realm:331) -> compileForInternalLoader (node:internal/bootstrap/realm:384)`
-- **61.80 ms (1.20%):** `loadConfigTsOrJs (file:///app/node_modules/@prisma/config/dist/index.js:891) -> loadConfig (file:///app/node_modules/c12/dist/shared/c12.BXpNC6YI.mjs:123)`
-- **59.91 ms (1.17%):** `(anonymous) (file:///app/node_modules/prisma/build/index.js:0) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:1) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:48) -> decode (node:internal/encoding:441) -> decodeUTF8 (native:-1)`
+- **483.68 ms (14.12%):** `(anonymous) (file:///app/node_modules/prisma/build/index.js:0) -> Hot (file:///app/node_modules/prisma/build/index.js:385) -> Yge (file:///app/node_modules/prisma/build/index.js:385) -> readFileSync (node:fs:432) -> readFileUtf8 (native:-1)`
+- **165.08 ms (4.82%):** `(garbage collector) (native:-1)`
+- **145.27 ms (4.24%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> wrapSafe (node:internal/modules/cjs/loader:1670)`
+- **79.07 ms (2.31%):** `(anonymous) (node:internal/modules/cjs/loader:1920) -> loadSource (node:internal/modules/cjs/loader:1796) -> defaultLoadImpl (node:internal/modules/cjs/loader:1111) -> readFileSync (node:fs:432) -> readFileUtf8 (native:-1)`
+- **70.64 ms (2.06%):** `(anonymous) (file:///app/node_modules/prisma/build/index.js:1) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:149) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:1) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:149) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:1)`
+- **68.14 ms (1.99%):** `commonjsStrategy (node:internal/modules/esm/translators:339) -> createCJSModuleWrap (node:internal/modules/esm/translators:211) -> cjsPreparseModuleExports (node:internal/modules/esm/translators:396) -> parseCJS (node:internal/deps/cjs-module-lexer/lexer:39) -> parseSource (node:internal/deps/cjs-module-lexer/lexer:84)`
+- **68.13 ms (1.99%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> (anonymous) (file:///app/node_modules/prisma/build/index.js:0)`
+- **67.95 ms (1.98%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> wrapSafe (node:internal/modules/cjs/loader:1670)`
 
-## Profile: `CPU.20261215.174309.1.0.001.cpuprofile`
+## Profile: `CPU.20261217.234203.27.0.001.cpuprofile`
 
-- **Sampling duration:** 130943.96 ms
-- **Total sampled CPU time:** 130943.49 ms (55024 samples)
-- **Active (non-idle) CPU time:** 53135.64 ms
-- **Breakdown:** application 869.33 ms (0.66%), dependencies 18472.38 ms (14.11%), Node runtime/native 20752.75 ms (15.85%), GC 13041.17 ms (9.96%), idle 77807.85 ms (59.42%).
-- **Logging cost (`pino` / `sonic-boom` / `shared/logger` stacks only, excluding HTTP sockets):** 7154.55 ms (5.46% of total sampled time, 13.46% of active CPU time).
-- **HTTP socket I/O cost (`node:_http_*` / `node:net` / `Socket._write*`, excluding logging):** 10870.98 ms (8.3% of total sampled time, 20.46% of active CPU time).
-
-### Top functions by self time (non-idle)
-
-| Function | Category | Self (ms) | Self (%) | Total (ms) | Total (%) | Location |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| `(garbage collector)` | gc | 13041.17 | 9.96% | 13041.17 | 9.96% | `native:-1` |
-| `writev` | nodeRuntime | 5623.08 | 4.29% | 5623.08 | 4.29% | `native:-1` |
-| `serialize` | dependencies | 5484.90 | 4.19% | 5484.90 | 4.19% | `file:///app/node_modules/fastify/lib/reply.js:1085` |
-| `writeString` | nodeRuntime | 5150.08 | 3.93% | 5150.08 | 3.93% | `native:-1` |
-| `parseEngineResponse` | dependencies | 2432.88 | 1.86% | 2432.88 | 1.86% | `file:///app/node_modules/@prisma/client/runtime/library.js:111` |
-| `(program)` | nodeRuntime | 1547.66 | 1.18% | 1547.66 | 1.18% | `native:-1` |
-| `Te` | dependencies | 1429.96 | 1.09% | 1510.44 | 1.15% | `file:///app/node_modules/@prisma/client/runtime/library.js:28` |
-| `(anonymous)` | dependencies | 1383.23 | 1.06% | 1474.25 | 1.13% | `file:///app/node_modules/@prisma/client/runtime/library.js:110` |
-| `Ka` | dependencies | 1061.74 | 0.81% | 2073.74 | 1.58% | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
-| `Vr` | dependencies | 571.09 | 0.44% | 1405.09 | 1.07% | `file:///app/node_modules/@prisma/client/runtime/library.js:109` |
-| `Gn` | dependencies | 569.30 | 0.43% | 3400.96 | 2.60% | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
-| `writevGeneric` | nodeRuntime | 528.30 | 0.40% | 6367.16 | 4.86% | `node:internal/stream_base_commons:120` |
-| `wrapSafe` | nodeRuntime | 476.58 | 0.36% | 479.80 | 0.37% | `node:internal/modules/cjs/loader:1670` |
-| `processTimers` | nodeRuntime | 470.96 | 0.36% | 512.25 | 0.39% | `node:internal/timers:505` |
-| `Hm` | dependencies | 442.31 | 0.34% | 442.31 | 0.34% | `file:///app/node_modules/@prisma/client/runtime/library.js:109` |
-
-### Top functions by total (inclusive) time (non-idle)
-
-| Function | Category | Total (ms) | Total (%) | Self (ms) | Location |
-| --- | --- | ---: | ---: | ---: | --- |
-| `Reply.send` | dependencies | 13647.04 | 10.42% | 80.94 | `file:///app/node_modules/fastify/lib/reply.js:155` |
-| `preSerializationHook` | dependencies | 13481.90 | 10.30% | 20.18 | `file:///app/node_modules/fastify/lib/reply.js:523` |
-| `preSerializationHookEnd` | dependencies | 13458.83 | 10.28% | 39.62 | `file:///app/node_modules/fastify/lib/reply.js:537` |
-| `(garbage collector)` | gc | 13041.17 | 9.96% | 13041.17 | `native:-1` |
-| `(anonymous)` | dependencies | 8596.89 | 6.57% | 19.97 | `file:///app/node_modules/fastify/lib/wrap-thenable.js:13` |
-| `onSendHook` | dependencies | 7923.90 | 6.05% | 10.62 | `file:///app/node_modules/fastify/lib/reply.js:564` |
-| `onSendEnd` | dependencies | 7923.68 | 6.05% | 121.17 | `file:///app/node_modules/fastify/lib/reply.js:598` |
-| `writePayload` | dependencies | 7461.80 | 5.70% | 94.93 | `file:///app/node_modules/fastify/lib/reply.js:717` |
-| `end` | nodeRuntime | 7365.31 | 5.62% | 141.54 | `node:_http_outgoing:1086` |
-| `Writable.uncork` | nodeRuntime | 6798.73 | 5.19% | 38.40 | `node:internal/streams/writable:519` |
-| `clearBuffer` | nodeRuntime | 6753.39 | 5.16% | 61.47 | `node:internal/streams/writable:743` |
-| `doWrite` | nodeRuntime | 6691.55 | 5.11% | 3.97 | `node:internal/streams/writable:586` |
-| `Socket._writev` | nodeRuntime | 6675.81 | 5.10% | 111.07 | `node:net:972` |
-| `Socket._writeGeneric` | nodeRuntime | 6562.93 | 5.01% | 152.32 | `node:net:935` |
-| `writevGeneric` | nodeRuntime | 6367.16 | 4.86% | 528.30 | `node:internal/stream_base_commons:120` |
-
-### Top non-idle call stacks
-
-- **13041.17 ms (9.96%):** `(garbage collector) (native:-1)`
-- **4801.31 ms (3.67%):** `(anonymous) (file:///app/node_modules/fastify/lib/wrap-thenable.js:13) -> Reply.send (file:///app/node_modules/fastify/lib/reply.js:155) -> preSerializationHook (file:///app/node_modules/fastify/lib/reply.js:523) -> preSerializationHookEnd (file:///app/node_modules/fastify/lib/reply.js:537) -> serialize (file:///app/node_modules/fastify/lib/reply.js:1085)`
-- **2703.19 ms (2.06%):** `wrapper (node:fs:806) -> SonicBoom.release (file:///app/node_modules/sonic-boom/index.js:174) -> actualWrite (file:///app/node_modules/sonic-boom/index.js:635) -> write (node:fs:805) -> writeString (native:-1)`
-- **2465.84 ms (1.88%):** `doWrite (node:internal/streams/writable:586) -> Socket._writev (node:net:972) -> Socket._writeGeneric (node:net:935) -> writevGeneric (node:internal/stream_base_commons:120) -> writev (native:-1)`
-- **2432.18 ms (1.86%):** `request (file:///app/node_modules/@prisma/client/runtime/library.js:111) -> parseEngineResponse (file:///app/node_modules/@prisma/client/runtime/library.js:111)`
-- **2378.42 ms (1.82%):** `doWrite (node:internal/streams/writable:586) -> Socket._writev (node:net:972) -> Socket._writeGeneric (node:net:935) -> writevGeneric (node:internal/stream_base_commons:120) -> writev (native:-1)`
-- **1547.66 ms (1.18%):** `(program) (native:-1)`
-- **1311.96 ms (1.00%):** `processTicksAndRejections (node:internal/process/task_queues:70) -> runMicrotasks (native:-1) -> request (file:///app/node_modules/@prisma/client/runtime/library.js:111) -> (anonymous) (file:///app/node_modules/@prisma/client/runtime/library.js:110)`
-
-## Profile: `CPU.20261215.174309.28.0.001.cpuprofile`
-
-- **Sampling duration:** 1332.87 ms
-- **Total sampled CPU time:** 1331.98 ms (406 samples)
-- **Active (non-idle) CPU time:** 645.63 ms
-- **Breakdown:** application 0.00 ms (0%), dependencies 69.12 ms (5.19%), Node runtime/native 544.24 ms (40.86%), GC 32.27 ms (2.42%), idle 686.35 ms (51.53%).
+- **Sampling duration:** 1199.20 ms
+- **Total sampled CPU time:** 1198.38 ms (414 samples)
+- **Active (non-idle) CPU time:** 244.21 ms
+- **Breakdown:** application 0.00 ms (0%), dependencies 11.97 ms (1%), Node runtime/native 162.75 ms (13.58%), GC 69.49 ms (5.8%), idle 954.17 ms (79.62%).
 - **Logging cost (`pino` / `sonic-boom` / `shared/logger` stacks only, excluding HTTP sockets):** 0.00 ms (0% of total sampled time, 0% of active CPU time).
-- **HTTP socket I/O cost (`node:_http_*` / `node:net` / `Socket._write*`, excluding logging):** 179.42 ms (13.47% of total sampled time, 27.79% of active CPU time).
+- **HTTP socket I/O cost (`node:_http_*` / `node:net` / `Socket._write*`, excluding logging):** 23.85 ms (1.99% of total sampled time, 9.77% of active CPU time).
 
 ### Top functions by self time (non-idle)
 
 | Function | Category | Self (ms) | Self (%) | Total (ms) | Total (%) | Location |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `wrapSafe` | nodeRuntime | 74.09 | 5.56% | 74.09 | 5.56% | `node:internal/modules/cjs/loader:1670` |
-| `compileForInternalLoader` | nodeRuntime | 50.73 | 3.81% | 123.50 | 9.27% | `node:internal/bootstrap/realm:384` |
-| `TLSSocket.getPeerCertificate` | nodeRuntime | 44.48 | 3.34% | 44.48 | 3.34% | `node:internal/tls/wrap:1314` |
-| `(program)` | nodeRuntime | 42.55 | 3.19% | 42.55 | 3.19% | `native:-1` |
-| `(anonymous)` | nodeRuntime | 37.66 | 2.83% | 37.66 | 2.83% | `node:zlib:0` |
-| `getNodeRequestOptions` | dependencies | 34.19 | 2.57% | 34.19 | 2.57% | `file:///app/node_modules/prisma/build/child.js:82181` |
-| `(garbage collector)` | gc | 32.27 | 2.42% | 32.27 | 2.42% | `native:-1` |
-| `lookup` | nodeRuntime | 26.62 | 2.00% | 26.62 | 2.00% | `node:dns:142` |
-| `processTicksAndRejections` | nodeRuntime | 22.87 | 1.72% | 39.76 | 2.98% | `node:internal/process/task_queues:70` |
-| `isIPv6` | nodeRuntime | 20.60 | 1.55% | 20.60 | 1.55% | `node:internal/net:39` |
-| `defineReplaceableLazyAttribute` | nodeRuntime | 20.36 | 1.53% | 20.36 | 1.53% | `node:internal/util:639` |
-| `methodProxy` | nodeRuntime | 18.52 | 1.39% | 18.52 | 1.39% | `node:internal/tls/wrap:807` |
-| `autoEscapeStr` | nodeRuntime | 17.14 | 1.29% | 17.14 | 1.29% | `node:url:553` |
-| `makeSafeRegex` | dependencies | 16.05 | 1.20% | 16.05 | 1.20% | `file:///app/node_modules/prisma/build/child.js:106` |
-| `TLSSocket._start` | nodeRuntime | 14.67 | 1.10% | 14.67 | 1.10% | `node:internal/tls/wrap:1266` |
+| `wrapSafe` | nodeRuntime | 79.79 | 6.66% | 79.79 | 6.66% | `node:internal/modules/cjs/loader:1670` |
+| `(garbage collector)` | gc | 69.49 | 5.80% | 69.49 | 5.80% | `native:-1` |
+| `(program)` | nodeRuntime | 14.07 | 1.17% | 14.07 | 1.17% | `native:-1` |
+| `compileForInternalLoader` | nodeRuntime | 8.69 | 0.73% | 26.13 | 2.18% | `node:internal/bootstrap/realm:384` |
+| `isIPv6` | nodeRuntime | 4.33 | 0.36% | 4.33 | 0.36% | `node:internal/net:39` |
+| `createToken` | dependencies | 3.27 | 0.27% | 3.27 | 0.27% | `file:///app/node_modules/prisma/build/child.js:115` |
+| `internalBinding` | nodeRuntime | 3.24 | 0.27% | 3.24 | 0.27% | `node:internal/bootstrap/realm:184` |
+| `parse` | nodeRuntime | 2.17 | 0.18% | 2.17 | 0.18% | `node:url:175` |
+| `connect` | nodeRuntime | 2.17 | 0.18% | 7.57 | 0.63% | `node:internal/tls/wrap:1947` |
+| `(anonymous)` | dependencies | 2.16 | 0.18% | 29.38 | 2.45% | `file:///app/node_modules/prisma/build/child.js:0` |
+| `normalizeString` | nodeRuntime | 1.34 | 0.11% | 1.34 | 0.11% | `node:path:92` |
+| `(anonymous)` | nodeRuntime | 1.17 | 0.10% | 1.17 | 0.10% | `node:internal/perf/nodetiming:0` |
+| `TLSSocket.getPeerCertificate` | nodeRuntime | 1.15 | 0.10% | 2.23 | 0.19% | `node:internal/tls/wrap:1314` |
+| `SemVer$1` | dependencies | 1.12 | 0.09% | 1.12 | 0.09% | `file:///app/node_modules/prisma/build/child.js:338` |
+| `writeFile` | nodeRuntime | 1.12 | 0.09% | 2.23 | 0.19% | `node:internal/fs/promises:1198` |
 
 ### Top functions by total (inclusive) time (non-idle)
 
 | Function | Category | Total (ms) | Total (%) | Self (ms) | Location |
 | --- | --- | ---: | ---: | ---: | --- |
-| `(anonymous)` | nodeRuntime | 258.21 | 19.39% | 0.00 | `node:internal/main/run_main_module:0` |
-| `wrapModuleLoad` | nodeRuntime | 190.28 | 14.29% | 0.00 | `node:internal/modules/cjs/loader:236` |
-| `(anonymous)` | nodeRuntime | 181.68 | 13.64% | 0.00 | `node:internal/modules/cjs/loader:1192` |
-| `(anonymous)` | nodeRuntime | 174.35 | 13.09% | 0.00 | `node:internal/modules/cjs/loader:1489` |
-| `executeUserEntryPoint` | nodeRuntime | 170.15 | 12.77% | 0.00 | `node:internal/modules/run_main:156` |
-| `(anonymous)` | nodeRuntime | 166.17 | 12.48% | 0.00 | `node:internal/modules/cjs/loader:1877` |
-| `(anonymous)` | nodeRuntime | 162.99 | 12.24% | 0.00 | `node:internal/modules/cjs/loader:1730` |
-| `check` | dependencies | 161.46 | 12.12% | 0.00 | `file:///app/node_modules/prisma/build/child.js:82826` |
-| `(anonymous)` | dependencies | 156.13 | 11.72% | 7.85 | `file:///app/node_modules/prisma/build/child.js:82312` |
-| `fetch` | dependencies | 156.13 | 11.72% | 0.00 | `file:///app/node_modules/prisma/build/child.js:82302` |
-| `compileForInternalLoader` | nodeRuntime | 123.50 | 9.27% | 50.73 | `node:internal/bootstrap/realm:384` |
-| `ClientRequest` | nodeRuntime | 96.96 | 7.28% | 4.38 | `node:_http_client:190` |
-| `request` | nodeRuntime | 96.96 | 7.28% | 0.00 | `node:https:765` |
-| `addRequest` | nodeRuntime | 90.42 | 6.79% | 0.00 | `node:_http_agent:372` |
-| `addRequest` | nodeRuntime | 90.42 | 6.79% | 0.00 | `node:https:485` |
+| `(anonymous)` | nodeRuntime | 124.58 | 10.40% | 0.00 | `node:internal/main/run_main_module:0` |
+| `wrapModuleLoad` | nodeRuntime | 115.75 | 9.66% | 0.00 | `node:internal/modules/cjs/loader:236` |
+| `(anonymous)` | nodeRuntime | 114.67 | 9.57% | 0.00 | `node:internal/modules/cjs/loader:1489` |
+| `(anonymous)` | nodeRuntime | 114.67 | 9.57% | 1.09 | `node:internal/modules/cjs/loader:1192` |
+| `(anonymous)` | nodeRuntime | 113.59 | 9.48% | 0.00 | `node:internal/modules/cjs/loader:1877` |
+| `executeUserEntryPoint` | nodeRuntime | 112.34 | 9.37% | 0.00 | `node:internal/modules/run_main:156` |
+| `(anonymous)` | nodeRuntime | 110.34 | 9.21% | 0.00 | `node:internal/modules/cjs/loader:1730` |
+| `wrapSafe` | nodeRuntime | 79.79 | 6.66% | 79.79 | `node:internal/modules/cjs/loader:1670` |
+| `(garbage collector)` | gc | 69.49 | 5.80% | 69.49 | `native:-1` |
+| `(anonymous)` | dependencies | 29.38 | 2.45% | 2.16 | `file:///app/node_modules/prisma/build/child.js:0` |
+| `compileForInternalLoader` | nodeRuntime | 26.13 | 2.18% | 8.69 | `node:internal/bootstrap/realm:384` |
+| `(anonymous)` | nodeRuntime | 23.99 | 2.00% | 0.00 | `node:internal/modules/cjs/loader:1518` |
+| `check` | dependencies | 21.70 | 1.81% | 1.09 | `file:///app/node_modules/prisma/build/child.js:82826` |
+| `require` | nodeRuntime | 20.75 | 1.73% | 0.00 | `node:internal/modules/helpers:145` |
+| `requireBuiltin` | nodeRuntime | 19.59 | 1.63% | 0.00 | `node:internal/bootstrap/realm:421` |
 
 ### Top non-idle call stacks
 
-- **70.99 ms (5.33%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> wrapSafe (node:internal/modules/cjs/loader:1670)`
-- **44.48 ms (3.34%):** `ssl.onhandshakedone (node:internal/tls/wrap:1047) -> TLSSocket._finishInit (node:internal/tls/wrap:1237) -> emit (node:events:465) -> onConnectSecure (node:internal/tls/wrap:1864) -> TLSSocket.getPeerCertificate (node:internal/tls/wrap:1314)`
-- **42.55 ms (3.19%):** `(program) (native:-1)`
-- **37.66 ms (2.83%):** `loadBuiltinWithHooks (node:internal/modules/cjs/loader:1158) -> loadBuiltinModule (node:internal/modules/helpers:112) -> compileForPublicLoader (node:internal/bootstrap/realm:331) -> compileForInternalLoader (node:internal/bootstrap/realm:384) -> (anonymous) (node:zlib:0)`
-- **34.19 ms (2.57%):** `check (file:///app/node_modules/prisma/build/child.js:82826) -> fetch (file:///app/node_modules/prisma/build/child.js:82302) -> (anonymous) (file:///app/node_modules/prisma/build/child.js:82312) -> getNodeRequestOptions (file:///app/node_modules/prisma/build/child.js:82181)`
-- **32.27 ms (2.42%):** `(garbage collector) (native:-1)`
-- **31.55 ms (2.37%):** `requireBuiltin (node:internal/bootstrap/realm:421) -> compileForInternalLoader (node:internal/bootstrap/realm:384) -> (anonymous) (node:internal/child_process:0) -> requireBuiltin (node:internal/bootstrap/realm:421) -> compileForInternalLoader (node:internal/bootstrap/realm:384)`
-- **26.62 ms (2.00%):** `(anonymous) (node:net:1390) -> lookupAndConnectMultiple (node:net:1442) -> defaultTriggerAsyncIdScope (node:internal/async_hooks:462) -> emitLookup (node:net:1445) -> lookup (node:dns:142)`
+- **79.79 ms (6.66%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> wrapSafe (node:internal/modules/cjs/loader:1670)`
+- **69.49 ms (5.80%):** `(garbage collector) (native:-1)`
+- **14.07 ms (1.17%):** `(program) (native:-1)`
+- **3.27 ms (0.27%):** `(anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> (anonymous) (file:///app/node_modules/prisma/build/child.js:0) -> (anonymous) (file:///app/node_modules/prisma/build/child.js:80) -> createToken (file:///app/node_modules/prisma/build/child.js:115)`
+- **3.25 ms (0.27%):** `addRequest (node:_http_agent:372) -> normalizeServerName (node:_http_agent:497) -> calculateServerName (node:_http_agent:502) -> isIP (node:internal/net:46) -> isIPv6 (node:internal/net:39)`
+- **2.17 ms (0.18%):** `addRequest (node:https:485) -> addRequest (node:_http_agent:372) -> createSocket (node:_http_agent:450) -> createConnection (node:https:333) -> connect (node:internal/tls/wrap:1947)`
+- **2.16 ms (0.18%):** `(anonymous) (node:internal/modules/cjs/loader:1192) -> (anonymous) (node:internal/modules/cjs/loader:1489) -> (anonymous) (node:internal/modules/cjs/loader:1877) -> (anonymous) (node:internal/modules/cjs/loader:1730) -> (anonymous) (file:///app/node_modules/prisma/build/child.js:0)`
+- **1.34 ms (0.11%):** `prepareMainThreadExecution (node:internal/process/pre_execution:51) -> prepareExecution (node:internal/process/pre_execution:95) -> patchProcessObject (node:internal/process/pre_execution:257) -> resolve (node:path:1259) -> normalizeString (node:path:92)`
+
+## Profile: `CPU.20261217.234204.1.0.001.cpuprofile`
+
+- **Sampling duration:** 126727.39 ms
+- **Total sampled CPU time:** 126727.23 ms (110663 samples)
+- **Active (non-idle) CPU time:** 20449.66 ms
+- **Breakdown:** application 344.80 ms (0.27%), dependencies 9738.20 ms (7.68%), Node runtime/native 5143.94 ms (4.06%), GC 5222.72 ms (4.12%), idle 106277.57 ms (83.86%).
+- **Logging cost (`pino` / `sonic-boom` / `shared/logger` stacks only, excluding HTTP sockets):** 1014.94 ms (0.8% of total sampled time, 4.96% of active CPU time).
+- **HTTP socket I/O cost (`node:_http_*` / `node:net` / `Socket._write*`, excluding logging):** 2593.79 ms (2.05% of total sampled time, 12.68% of active CPU time).
+
+### Top functions by self time (non-idle)
+
+| Function | Category | Self (ms) | Self (%) | Total (ms) | Total (%) | Location |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| `(garbage collector)` | gc | 5222.72 | 4.12% | 5222.72 | 4.12% | `native:-1` |
+| `serialize` | dependencies | 2533.09 | 2.00% | 2535.28 | 2.00% | `file:///app/node_modules/fastify/lib/reply.js:1085` |
+| `Te` | dependencies | 1739.62 | 1.37% | 1773.85 | 1.40% | `file:///app/node_modules/@prisma/client/runtime/library.js:28` |
+| `parseEngineResponse` | dependencies | 1346.71 | 1.06% | 1346.71 | 1.06% | `file:///app/node_modules/@prisma/client/runtime/library.js:111` |
+| `(program)` | nodeRuntime | 1270.55 | 1.00% | 1270.55 | 1.00% | `native:-1` |
+| `writev` | nodeRuntime | 566.29 | 0.45% | 566.29 | 0.45% | `native:-1` |
+| `Ka` | dependencies | 400.19 | 0.32% | 1285.23 | 1.01% | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
+| `Km` | dependencies | 332.96 | 0.26% | 681.79 | 0.54% | `file:///app/node_modules/@prisma/client/runtime/library.js:109` |
+| `writeString` | nodeRuntime | 320.51 | 0.25% | 320.51 | 0.25% | `native:-1` |
+| `(anonymous)` | dependencies | 303.44 | 0.24% | 365.33 | 0.29% | `file:///app/node_modules/@prisma/client/runtime/library.js:110` |
+| `writevGeneric` | nodeRuntime | 288.91 | 0.23% | 938.22 | 0.74% | `node:internal/stream_base_commons:120` |
+| `Gn` | dependencies | 280.58 | 0.22% | 2618.22 | 2.07% | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
+| `Hm` | dependencies | 272.22 | 0.21% | 272.22 | 0.21% | `file:///app/node_modules/@prisma/client/runtime/library.js:109` |
+| `wrapSafe` | nodeRuntime | 262.17 | 0.21% | 265.39 | 0.21% | `node:internal/modules/cjs/loader:1670` |
+| `Vr` | dependencies | 245.14 | 0.19% | 859.08 | 0.68% | `file:///app/node_modules/@prisma/client/runtime/library.js:109` |
+
+### Top functions by total (inclusive) time (non-idle)
+
+| Function | Category | Total (ms) | Total (%) | Self (ms) | Location |
+| --- | --- | ---: | ---: | ---: | --- |
+| `(garbage collector)` | gc | 5222.72 | 4.12% | 5222.72 | `native:-1` |
+| `Reply.send` | dependencies | 3872.11 | 3.06% | 24.97 | `file:///app/node_modules/fastify/lib/reply.js:155` |
+| `preSerializationHook` | dependencies | 3833.03 | 3.02% | 6.62 | `file:///app/node_modules/fastify/lib/reply.js:523` |
+| `preSerializationHookEnd` | dependencies | 3826.40 | 3.02% | 7.67 | `file:///app/node_modules/fastify/lib/reply.js:537` |
+| `(anonymous)` | dependencies | 2774.31 | 2.19% | 7.71 | `file:///app/node_modules/fastify/lib/wrap-thenable.js:13` |
+| `a` | dependencies | 2737.68 | 2.16% | 38.77 | `file:///app/node_modules/@prisma/client/runtime/library.js:129` |
+| `Ha` | dependencies | 2621.49 | 2.07% | 4.36 | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
+| `Gn` | dependencies | 2618.22 | 2.07% | 280.58 | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
+| `serialize` | dependencies | 2535.28 | 2.00% | 2533.09 | `file:///app/node_modules/fastify/lib/reply.js:1085` |
+| `visitor` | dependencies | 1933.87 | 1.53% | 35.36 | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
+| `processTicksAndRejections` | nodeRuntime | 1865.06 | 1.47% | 65.28 | `node:internal/process/task_queues:70` |
+| `request` | dependencies | 1822.22 | 1.44% | 94.06 | `file:///app/node_modules/@prisma/client/runtime/library.js:111` |
+| `Te` | dependencies | 1773.85 | 1.40% | 1739.62 | `file:///app/node_modules/@prisma/client/runtime/library.js:28` |
+| `parseEngineResponse` | dependencies | 1346.71 | 1.06% | 1346.71 | `file:///app/node_modules/@prisma/client/runtime/library.js:111` |
+| `Ka` | dependencies | 1285.23 | 1.01% | 400.19 | `file:///app/node_modules/@prisma/client/runtime/library.js:30` |
+
+### Top non-idle call stacks
+
+- **5222.72 ms (4.12%):** `(garbage collector) (native:-1)`
+- **2057.41 ms (1.62%):** `(anonymous) (file:///app/node_modules/fastify/lib/wrap-thenable.js:13) -> Reply.send (file:///app/node_modules/fastify/lib/reply.js:155) -> preSerializationHook (file:///app/node_modules/fastify/lib/reply.js:523) -> preSerializationHookEnd (file:///app/node_modules/fastify/lib/reply.js:537) -> serialize (file:///app/node_modules/fastify/lib/reply.js:1085)`
+- **1343.36 ms (1.06%):** `request (file:///app/node_modules/@prisma/client/runtime/library.js:111) -> parseEngineResponse (file:///app/node_modules/@prisma/client/runtime/library.js:111)`
+- **1270.55 ms (1.00%):** `(program) (native:-1)`
+- **1042.50 ms (0.82%):** `Ha (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> Gn (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> Gn (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> visitor (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> Te (file:///app/node_modules/@prisma/client/runtime/library.js:28)`
+- **474.23 ms (0.37%):** `Gn (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> Ka (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> Gn (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> visitor (file:///app/node_modules/@prisma/client/runtime/library.js:30) -> Te (file:///app/node_modules/@prisma/client/runtime/library.js:28)`
+- **471.31 ms (0.37%):** `(anonymous) (file:///app/dist/bracket/bracket.routes.js:13) -> Reply.send (file:///app/node_modules/fastify/lib/reply.js:155) -> preSerializationHook (file:///app/node_modules/fastify/lib/reply.js:523) -> preSerializationHookEnd (file:///app/node_modules/fastify/lib/reply.js:537) -> serialize (file:///app/node_modules/fastify/lib/reply.js:1085)`
+- **303.75 ms (0.24%):** `doWrite (node:internal/streams/writable:586) -> Socket._writev (node:net:972) -> Socket._writeGeneric (node:net:935) -> writevGeneric (node:internal/stream_base_commons:120) -> writev (native:-1)`
 

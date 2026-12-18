@@ -7,8 +7,9 @@ services:
     ports: !override
       - "3001:3000"
     environment:
-      PROFILE_METRICS_PATH: /app/reports/profile/runtime-metrics.jsonl
-      PROFILE_EXTERNAL_METRICS: ${PROFILE_EXTERNAL_METRICS:-0}
+      PROFILE_METRICS_PATH: ${PROFILE_INTERNAL_METRICS_PATH:-}
+      PROFILE_EXTERNAL_METRICS_PATH: /app/reports/profile/runtime-metrics.jsonl
+      PROFILE_EXTERNAL_METRICS: ${PROFILE_EXTERNAL_METRICS:-1}
       NODE_OPTIONS: >-
         ${PROFILE_NODE_PRELOAD:-}
         --cpu-prof

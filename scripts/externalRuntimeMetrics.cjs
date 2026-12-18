@@ -5,7 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { monitorEventLoopDelay, performance } = require("node:perf_hooks");
 
-const outputPath = process.env.PROFILE_METRICS_PATH;
+const outputPath =
+  process.env.PROFILE_EXTERNAL_METRICS_PATH || process.env.PROFILE_METRICS_PATH;
 const enabled = process.env.PROFILE_EXTERNAL_METRICS === "1";
 const entryArg = (process.argv[1] || "").replace(/\\/g, "/");
 

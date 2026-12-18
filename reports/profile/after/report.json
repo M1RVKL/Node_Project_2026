@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:10:56.511Z",
+  "generatedAt": "2026-12-17T23:44:23.390Z",
   "gitSha": "b1d43ebecbe53fe7cd29e85b4ea0016d0e6fc7d0",
   "sourceDigest": "4ec57fdad4f2",
   "gitBranch": "detached@b1d43eb",
@@ -8,9 +8,9 @@
   "versionEndpoint": "b1d43eb",
   "environment": {
     "dockerImage": "project production image, node:22-alpine base",
-    "dockerServerVersion": "29.10.1",
+    "dockerServerVersion": "29.4.3",
     "dockerResourceLimit": "0.75 CPU / 512 MiB app; 0.25 CPU / 512 MiB PostgreSQL",
-    "hostNode": "v24.22.3",
+    "hostNode": "v24.21.0",
     "storageMode": "isolated PostgreSQL profile volume node_project_2026_profile_postgres_data (host port 5440)",
     "loadProfile": "Track 1 scripts/load-test.ts scenarios and seed metadata"
   },
@@ -30,22 +30,23 @@
   },
   "runtime": {
     "metricsFile": "runtime-metrics.jsonl",
-    "cpuAndHeapProfiles": "cpu/ (CPU.20261215.171449.8.0.001.cpuprofile, CPU.20261215.171452.28.0.001.cpuprofile, CPU.20261215.171453.1.0.001.cpuprofile), heap/ (Heap.20261215.171450.8.0.002.heapprofile, Heap.20261215.171452.28.0.002.heapprofile, Heap.20261215.171453.1.0.002.heapprofile)",
+    "cpuAndHeapProfiles": "cpu/ (CPU.20261217.234641.7.0.001.cpuprofile, CPU.20261217.234643.27.0.001.cpuprofile, CPU.20261217.234644.1.0.001.cpuprofile), heap/ (Heap.20261217.234641.7.0.002.heapprofile, Heap.20261217.234643.27.0.002.heapprofile, Heap.20261217.234644.1.0.002.heapprofile)",
     "ioWait": "Not directly exposed by Node.js. Event Loop idle proxy and request latency are reported separately; neither is labeled I/O wait.",
-    "durationSeconds": 141.18,
-    "sampleCount": 123,
+    "durationSeconds": 132.7,
+    "sampleCount": 125,
     "summary": {
-      "eventLoopUtilizationAverage": 0.7422,
-      "eventLoopUtilizationPeak": 1,
-      "eventLoopIdleProxyAverage": 0.2578,
-      "eventLoopDelayP95PeakMs": 2667.58,
+      "eventLoopUtilizationAverage": 0.8038,
+      "eventLoopUtilizationPeak": 0.9985,
+      "eventLoopIdleProxyAverage": 0.1962,
+      "eventLoopDelayP95PeakMs": 305.14,
       "peakMemoryMiB": {
-        "rss": 120.96,
-        "heapUsed": 26.43,
-        "heapTotal": 31.7,
-        "external": 2.7
+        "rss": 124.25,
+        "heapUsed": 26.87,
+        "heapTotal": 32.2,
+        "external": 2.71
       }
-    }
+    },
+    "collector": "external-preload (scripts/externalRuntimeMetrics.cjs, buffered flush on exit)"
   },
   "database": {
     "plansDirectory": "database/",
@@ -55,12 +56,12 @@
       "matches(tournament_id, round, id): supports bracket filtering and result order.",
       "matches(player1_id, status) and matches(player2_id, status): support the two completed-match lookups used by player statistics.",
       "PostgresTournamentRepository.findAll: reads tournaments.current_players directly instead of scanning all registrations with _count.",
-      "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writev overhead."
+      "BracketService/UserService read paths: demoted per-request internal trace logs from info to debug to reduce synchronous stdout writeString overhead."
     ]
   },
   "frontend": {
     "status": "measured",
-    "note": "Lighthouse reports loaded from reports/lighthouse/ (before.html and after.html). INP requires real browser user interaction and is recorded via WebVitalsFooter.",
+    "note": "Externally supplied Track 1 Lighthouse reports (commit 2f940a4) parsed from reports/lighthouse/before.html and reports/lighthouse/after.html; Track 2 did not re-run Chrome Lighthouse locally. Real-session LCP/INP/CLS are instrumented via WebVitalsFooter.",
     "lighthouseReports": {
       "before": {
         "fetchTime": "2026-12-14T16:56:54.319Z",
@@ -110,45 +111,45 @@
     "scenarios": [
       {
         "name": "tournaments-list",
-        "p95BeforeMs": 929.16,
-        "p95AfterMs": 606.97,
-        "p95ChangePercent": -34.68,
-        "rpsBefore": 36.4,
-        "rpsAfter": 55.3,
-        "rpsChangePercent": 51.92,
+        "p95BeforeMs": 589.3,
+        "p95AfterMs": 335.42,
+        "p95ChangePercent": -43.08,
+        "rpsBefore": 57,
+        "rpsAfter": 80.41,
+        "rpsChangePercent": 41.07,
         "errorsBefore": 0,
         "errorsAfter": 0
       },
       {
         "name": "bracket-read",
-        "p95BeforeMs": 936.31,
-        "p95AfterMs": 890.61,
-        "p95ChangePercent": -4.88,
-        "rpsBefore": 31.2,
-        "rpsAfter": 42.1,
-        "rpsChangePercent": 34.94,
+        "p95BeforeMs": 695.11,
+        "p95AfterMs": 425.06,
+        "p95ChangePercent": -38.85,
+        "rpsBefore": 45.6,
+        "rpsAfter": 61.8,
+        "rpsChangePercent": 35.53,
         "errorsBefore": 0,
         "errorsAfter": 0
       },
       {
         "name": "user-stats",
-        "p95BeforeMs": 1973.56,
-        "p95AfterMs": 834.2,
-        "p95ChangePercent": -57.73,
-        "rpsBefore": 14.7,
-        "rpsAfter": 48.5,
-        "rpsChangePercent": 229.93,
+        "p95BeforeMs": 1887.36,
+        "p95AfterMs": 308.55,
+        "p95ChangePercent": -83.65,
+        "rpsBefore": 14.4,
+        "rpsAfter": 96.8,
+        "rpsChangePercent": 572.22,
         "errorsBefore": 0,
         "errorsAfter": 0
       },
       {
         "name": "mixed-workload",
-        "p95BeforeMs": 1684.86,
-        "p95AfterMs": 3224.87,
-        "p95ChangePercent": 91.4,
-        "rpsBefore": 18.61,
-        "rpsAfter": 35.1,
-        "rpsChangePercent": 88.61,
+        "p95BeforeMs": 1194.15,
+        "p95AfterMs": 377.67,
+        "p95ChangePercent": -68.37,
+        "rpsBefore": 29.1,
+        "rpsAfter": 94.3,
+        "rpsChangePercent": 224.05,
         "errorsBefore": 0,
         "errorsAfter": 0
       }

@@ -9,26 +9,29 @@
 | **Source digest (SHA-256 `src/` + `prisma/`)** | `b511b04a7ad5` | `4ec57fdad4f2` |
 | **Стан робочого дерева** | Clean (`detached@be0497e`, ізольований git worktree) | Clean (`detached@b1d43eb`, ізольований git worktree) |
 | **Стан кодової бази** | Останній коміт до винесення `registration` (`79bbe38`) і до оптимізацій Track 2 (`5258951`); 4 міграції БД | Містить `@node-project/registration` (Track 3 `79bbe38`) + індекси й оптимізації Track 2 (`5258951`); 5 міграцій БД |
-| **Збір runtime-метрик (ELU/RAM/Delay)** | Зовнішній буферизований `--require` preload (`scripts/externalRuntimeMetrics.cjs`, **0 змін у коді `be0497e`**), `129` семплів | Вбудований `src/profiling/runtimeMetrics.ts`, `123` семпли |
-| **Docker / PostgreSQL** | `node:22-alpine`, `postgres:16-alpine` (ізольований volume, порт `5440`) | Ідентично |
+| **Збір runtime-метрик (ELU/RAM/Delay)** | Зовнішній буферизований `--require` preload (`scripts/externalRuntimeMetrics.cjs`, `buffered flush on exit`, `PROFILE_METRICS_PATH=""`), `127` семплів | Ідентичний зовнішній буферизований `--require` preload (`scripts/externalRuntimeMetrics.cjs`, `buffered flush on exit`, `PROFILE_METRICS_PATH=""`), `125` семплів |
+| **Docker / PostgreSQL** | `node:22-alpine`, `postgres:16-alpine` (ізольований volume, порт `5440`, Docker Engine `29.4.3`, Host Node `v24.21.0`) | Ідентично |
 | **Ліміти ресурсів** | `0.75 CPU / 512 MiB` (app), `0.25 CPU / 512 MiB` (PostgreSQL) | Ідентично |
 | **Тестові дані (Track 1 `seed-load.ts`)** | `91 300` рядків (`2000` users, `300` tournaments, `12500` registrations, `25500` matches, `51000` matchSets) | Ідентично |
 | **Навантаження (Track 1 `load-test.ts`)** | Warmup `3s`, `3 × 10s @ 20 connections` (4 сценарії) | Ідентично |
 | **Помилки / таймаути / non-2xx** | **`0` / `0` / `0`** | **`0` / `0` / `0`** |
 
+Обидва прогони (`before` та `after`) використовували **один і той самий** зовнішній буферизований колектор `scripts/externalRuntimeMetrics.cjs` (`external-preload (scripts/externalRuntimeMetrics.cjs, buffered flush on exit)`), а порожній `PROFILE_METRICS_PATH` гарантував, що вбудований колектор у `b1d43eb` не активувався (підтверджено відсутністю його фреймів у `after/cpu-analysis.md` та сирому `.cpuprofile`).
+
 ---
 
 ## 2. Runtime-метрики Node.js (ELU, Event Loop Delay, RAM)
 
-| Метрика (`runtime-metrics.jsonl`) | `before` (`be0497e`, зовнішній колектор) | `after` (`b1d43eb`, вбудований колектор) |
+| Метрика (`runtime-metrics.jsonl`) | `before` (`be0497e`, `external-preload`) | `after` (`b1d43eb`, `external-preload`) |
 | --- | ---: | ---: |
-| Тривалість / кількість семплів | `141.95 s` / `129` | `141.18 s` / `123` |
-| Event Loop Utilization (avg / peak) | `0.7367` / `1.0000` | `0.7422` / `1.0000` |
-| Event Loop Idle Proxy (`1 - ELU`, контекст, не I/O wait) | `0.2633` | `0.2578` |
-| `eventLoopDelayP95PeakMs` *(макс. `p95` серед 1-сек. бакетів, не загальний `p95`)* | `417.86 ms` | `2667.58 ms` |
-| Peak RSS / heapUsed / heapTotal / external (MiB) | `121.53` / `25.53` / `31.70` / `2.64` | `120.96` / `26.43` / `31.70` / `2.70` |
+| Колектор | `scripts/externalRuntimeMetrics.cjs` (buffered) | `scripts/externalRuntimeMetrics.cjs` (buffered) |
+| Тривалість / кількість семплів | `140.95 s` / `127` | `132.70 s` / `125` |
+| Event Loop Utilization (avg / peak) | `0.7598` / `0.9746` | `0.8038` / `0.9985` |
+| Event Loop Idle Proxy (`1 - ELU`, контекст, не I/O wait) | `0.2402` | `0.1962` |
+| `eventLoopDelayP95PeakMs` *(макс. `p95` серед 1-сек. бакетів, не загальний `p95`)* | `368.84 ms` | `305.14 ms` (`-17.3%`) |
+| Peak RSS / heapUsed / heapTotal / external (MiB) | `127.00` / `26.71` / `34.70` / `2.65` | `124.25` / `26.87` / `32.20` / `2.71` |
 
-> **Пояснення різниці `eventLoopDelayP95PeakMs` (`417.86 ms` → `2667.58 ms`):** у `after` через вищий RPS (`+34.9%` до `+229.9%`) зросли паузи GC (`14.28%` vs `9.96%` CPU) та додались файлові операції `runtimeMetrics.ts` (`mkdir` + `openFileHandle` ~`2.04%` CPU на Windows bind-mount), що створило короткі 1-секундні спайки затримки Event Loop у піку навантаження `mixed-workload`.
+> **Пояснення змін runtime-метрик:** за уніфікованого буферизованого колектора піковий 1-секундний бакет затримки Event Loop `eventLoopDelayP95PeakMs` зменшився на `-17.3%` (`368.84 ms → 305.14 ms`), а пікові `RSS` і `heapTotal` дещо знизилися (`127.00 → 124.25 MiB` та `34.70 → 32.20 MiB`). Водночас середній та піковий ELU зросли (`0.7598 → 0.8038` і `0.9746 → 0.9985`), а `eventLoopIdleProxy` знизився (`0.2402 → 0.1962`), оскільки після усунення вузьких місць PostgreSQL сервер обробив у `2.30×` більше запитів (`10 091` проти `4 387` 2xx-відповідей) і вперся в ліміт `0.75 CPU` контейнера (вищі витрати на серіалізацію JSON, клієнт Prisma та V8 GC).
 
 ---
 
@@ -42,20 +45,20 @@
 - **Self time** функції — сума `timeDeltas` лише для семплів, де ця функція є листком стека.
 - **Total (inclusive) time** функції — сума `timeDeltas` для всіх семплів, у яких функція присутня в ланцюжку предків (із дедуплікацією в межах одного семпла проти подвійного підрахунку рекурсії).
 - **Суворе розмежування логування та HTTP-сокетів:**
-  - `loggingCost` рахує **лише** не-idle семпли, у стеку яких присутні фрейми `pino`, `sonic-boom` або `shared/logger` (підтверджено: `100%` `writeString` належить `pino`/`SonicBoom`, `0 ms` сторонніх викликів).
-  - `httpSocketCost` рахує **окремо** не-idle семпли, у стеку яких присутні `node:_http_*`, `node:net` або `Socket._write*` без логування (підтверджено: `100%` `writev` належить `Socket._writev`, а не логуванню).
+  - `loggingCost` рахує **лише** не-idle семпли, у стеку яких присутні фрейми `pino`, `sonic-boom` або `shared/logger` (підтверджено на обох нових профілях: `100%` `writeString` — `320.51 ms` у `before` і `698.73 ms` у `after` — належить `pino`/`SonicBoom`, `0 ms` сторонніх викликів).
+  - `httpSocketCost` рахує **окремо** не-idle семпли, у стеку яких присутні `node:_http_*`, `node:net` або `Socket._write*` без логування (підтверджено на обох нових профілях: `100%` `writev` — `566.29 ms` у `before` і `2133.29 ms` у `after` — належить HTTP-сокетам `Socket._writev`, `0 ms` логування).
 
 | Метрика CPU-профілю (`PID 1`) | `before` (`be0497e`) | `after` (`b1d43eb`) | Інтерпретація |
 | --- | ---: | ---: | --- |
-| Файл профілю | `before/cpu/CPU.20261215.174309.1.0.001.cpuprofile` | `after/cpu/CPU.20261215.171453.1.0.001.cpuprofile` | — |
-| Тривалість / семпли | `130 943.96 ms` / `55 024` | `131 976.93 ms` / `38 538` | Співставна тривалість |
-| Idle CPU | `77 807.85 ms` (`59.42%`) | `59 601.19 ms` (`45.16%`) | Після індексації БД сервер менше простоює в очікуванні SQL |
-| Active (non-idle) CPU | `53 135.64 ms` (`40.58%`) | `72 375.55 ms` (`54.84%`) | Навантаження змістилося на Node.js CPU через вищий RPS |
-| Garbage Collector | `13 041.17 ms` (`9.96%`) | `18 851.33 ms` (`14.28%`) | Більше алокацій при зростанні RPS |
-| Application code (`/app/dist/*`) | `869.33 ms` (`0.66%`) | `1 342.66 ms` (`1.02%`) | Власна бізнес-логіка займає ~1% CPU |
-| Fastify `serialize` (`reply.js:1085`) | `5 484.90 ms` (`4.19%`) | `6 661.65 ms` (`5.05%`) | Серіалізація великих JSON-відповідей |
-| **Logging (`pino`/`sonic-boom`/`shared/logger`, без HTTP)** | **`7 154.55 ms` (`5.46%` total / `13.46%` active)** | **`4 809.45 ms` (`3.64%` total / `6.65%` active)** | **`-32.8%` за абсолютним часом і вдвічі менша частка активного CPU** |
-| **HTTP Socket I/O (`node:_http_*`/`node:net`, без логування)** | **`10 870.98 ms` (`8.30%` total / `20.46%` active)** | **`16 869.07 ms` (`12.78%` total / `23.31%` active)** | Зростає пропорційно до зростання HTTP RPS |
+| Файл профілю | `before/cpu/CPU.20261217.234204.1.0.001.cpuprofile` | `after/cpu/CPU.20261217.234644.1.0.001.cpuprofile` | — |
+| Тривалість / семпли | `126 727.39 ms` (`126 727.23 ms` sampled) / `110 663` | `126 396.87 ms` (`126 396.42 ms` sampled) / `65 202` | Співставна тривалість |
+| Idle CPU | `106 277.57 ms` (`83.86%`) | `56 082.87 ms` (`44.37%`) | Після індексації БД сервер майже вдвічі менше простоює в очікуванні SQL |
+| Active (non-idle) CPU | `20 449.66 ms` (`16.14%`) | `70 313.55 ms` (`55.63%`) | Навантаження змістилося з БД на Node.js CPU через `2.30×` вищий потік запитів |
+| Garbage Collector | `5 222.72 ms` (`4.12%`) | `24 131.94 ms` (`19.09%`) | Зростання алокацій і пауз GC пропорційно до зростання RPS та обробки відповідей |
+| Application code (`/app/dist/*`) | `344.80 ms` (`0.27%`) | `1 592.28 ms` (`1.26%`) | Власна бізнес-логіка займає лише `1.26%` загального часу |
+| Fastify `serialize` (`reply.js:1085`) | `2 533.09 ms` self / `2 535.28 ms` total (`2.00%`) | `6 979.60 ms` self / `6 980.68 ms` total (`5.52%`) | Серіалізація JSON-відповідей зросла разом із кількістю оброблених запитів |
+| **Logging (`pino`/`sonic-boom`/`shared/logger`, без HTTP)** | **`1 014.94 ms` (`0.80%` total / `4.96%` active)** | **`2 541.67 ms` (`2.01%` total / `3.61%` active)** | **Частка в активному CPU знизилася з `4.96%` до `3.61%` (`-27.2%` відносно); абсолютний час виріс через `2.30×` більше HTTP access-логів** |
+| **HTTP Socket I/O (`node:_http_*`/`node:net`, без логування)** | **`2 593.79 ms` (`2.05%` total / `12.68%` active)** | **`8 190.04 ms` (`6.48%` total / `11.65%` active)** | Абсолютний час зростає пропорційно до зростання HTTP RPS (`4 387 → 10 091` запитів) |
 
 ---
 
@@ -65,42 +68,44 @@
 
 | Запит | `before` (`be0497e`, без індексів, з `_count`) | `after` (`b1d43eb`, з індексами та `current_players`) | Зміна часу / буферів |
 | --- | --- | --- | --- |
-| `tournaments-list` | `33.631 ms` (plan `1.705 ms`), `Seq Scan on registrations` (12 500 рядків) + `HashAggregate`, `shared hit=233` | `0.173 ms` (plan `0.340 ms`), `Seq Scan on tournaments` (300 рядків), `shared hit=10` | **-99.5%**, буфери `233 → 10` |
-| `bracket-read` | `4.634 ms` (plan `1.098 ms`), `Seq Scan on matches` (25 398 відкинуто) + 2 `Hash Join`, `shared hit=732` *(холодний кеш `12-05-15`: `42.279 ms`)* | `1.575 ms` (plan `1.450 ms`), `Index Scan using matches_tournament_id_round_id_idx` (`0.050 ms` на `matches`) + 2 `Hash Join`, `shared hit=144` | **-66.0%**, буфери `732 → 144` |
-| `user-stats` (player1) | `3.112 ms` (plan `0.075 ms`), `Seq Scan on matches` (25 485 відкинуто), `shared hit=667` | `0.089 ms` (plan `0.087 ms`), `Bitmap Index Scan on matches_player1_id_status_idx`, `shared hit=17` | **-97.1%**, буфери `667 → 17` |
-| `user-stats` (player2) | `59.961 ms` (plan `0.056 ms`), `Seq Scan on matches` (25 487 відкинуто), `shared hit=667` | `0.063 ms` (plan `0.059 ms`), `Bitmap Index Scan on matches_player2_id_status_idx`, `shared hit=15` | **-99.9%**, буфери `667 → 15` |
+| `tournaments-list` | `7.457 ms` (plan `1.321 ms`), `Seq Scan on registrations` (12 500 рядків) + `HashAggregate`, `shared hit=465` | `0.206 ms` (plan `0.417 ms`), `Seq Scan on tournaments` (300 рядків), `shared hit=10` | **`-97.2%`**, буфери `465 → 10` |
+| `bracket-read` | `71.944 ms` (plan `1.305 ms`), `Seq Scan on matches` (25 398 відкинуто) + 2 `Hash Join`, `shared hit=1461` | `2.376 ms` (plan `1.749 ms`), `Index Scan using matches_tournament_id_round_id_idx` (`0.053 ms` на `matches`) + 2 `Hash Join`, `shared hit=144` | **`-96.7%`**, буфери `1461 → 144` |
+| `user-stats` (player1) | `5.255 ms` (plan `0.175 ms`), `Seq Scan on matches` (25 485 відкинуто), `shared hit=1334` | `0.105 ms` (plan `0.106 ms`), `Bitmap Index Scan on matches_player1_id_status_idx`, `shared hit=32` | **`-98.0%`**, буфери `1334 → 32` |
+| `user-stats` (player2) | `5.206 ms` (plan `0.083 ms`), `Seq Scan on matches` (25 487 відкинуто), `shared hit=1334` | `0.080 ms` (plan `0.073 ms`), `Bitmap Index Scan on matches_player2_id_status_idx`, `shared hit=28` | **`-98.5%`**, буфери `1334 → 28` |
 
 ---
 
-## 5. Навантажувальне тестування Track 1 (До / Після) та чесний аналіз `mixed-workload`
+## 5. Навантажувальне тестування Track 1 (До / Після)
 
-Обидва прогони виконано на ідентичних умовах із **`0` помилок, `0` таймаутів і `0` non-2xx**:
+Обидва прогони виконано на ідентичних умовах із **`0` помилок, `0` таймаутів і `0` non-2xx** ([profile-before-be0497e.json](../load/profile-before-be0497e.json), [profile-after-b1d43eb.json](../load/profile-after-b1d43eb.json)):
 
-| Сценарій | `before` (`be0497e`) медіана `p50` / `p95` (розмах `p95`) | `after` (`b1d43eb`) медіана `p50` / `p95` (розмах `p95`) | Зміна `p95` | `before` → `after` медіана `RPS` | Зміна `RPS` | Errors / Timeouts |
+| Сценарій | `before` (`be0497e`) медіана `p50` / `p95` (`p95` по 3 повторах, ms) | `after` (`b1d43eb`) медіана `p50` / `p95` (`p95` по 3 повторах, ms) | Зміна `p95` | `before` → `after` медіана `RPS` | Зміна `RPS` | Errors / Timeouts |
 | --- | --- | --- | ---: | --- | ---: | --- |
-| `tournaments-list` | `499.19` / `929.16 ms` (`777.63–1795.03`) | `297.75` / `606.97 ms` (`550.91–658.08`) | **`-34.7%`** | `36.40` → `55.30` | **`+51.9%`** | `0 → 0` |
-| `bracket-read` | `610.11` / `936.31 ms` (`915.77–1226.94`) | `363.93` / `890.61 ms` (`883.66–1051.48`) | **`-4.9%`** | `31.20` → `42.10` | **`+34.9%`** | `0 → 0` |
-| `user-stats` | `1298.22` / `1973.56 ms` (`1683.42–2231.11`) | `338.80` / `834.20 ms` (`716.47–1177.39`) | **`-57.7%`** | `14.70` → `48.50` | **`+229.9%`** | `0 → 0` |
-| `mixed-workload` | `974.65` / `1684.86 ms` (`1319.59–1934.00`) | `421.76` / `3224.87 ms` (`960.32–3357.79`) | **`+91.4%` (регрес)** | `18.61` → `35.10` | **`+88.6%`** | `0 → 0` |
+| `tournaments-list` | `327.05` / `589.30 ms` (`589.30`, `586.29`, `592.62`) | `224.26` / `335.42 ms` (`297.47`, `335.42`, `372.86`) | **`-43.1%`** | `57.00` → `80.41` | **`+41.1%`** | `0 → 0` |
+| `bracket-read` | `405.66` / `695.11 ms` (`695.70`, `635.99`, `695.11`) | `304.04` / `425.06 ms` (`494.84`, `425.06`, `372.30`) | **`-38.9%`** | `45.60` → `61.80` | **`+35.5%`** | `0 → 0` |
+| `user-stats` | `1201.74` / `1887.36 ms` (`1698.44`, `2079.83`, `1887.36`) | `198.81` / `308.55 ms` (`301.30`, `308.55`, `310.77`) | **`-83.7%`** | `14.40` → `96.80` | **`+572.2%`** | `0 → 0` |
+| `mixed-workload` | `602.54` / `1194.15 ms` (`1200.82`, `1194.15`, `1103.19`) | `200.85` / `377.67 ms` (`377.67`, `392.96`, `366.82`) | **`-68.4%`** | `29.10` → `94.30` | **`+224.1%`** | `0 → 0` |
 
-### Чесна оцінка регресу `p95` у `mixed-workload`
-- **Факт:** у трьох ізольованих read-сценаріях (`tournaments-list`, `bracket-read`, `user-stats`) досягнуто одночасного покращення і `p50`, і `p95`, і `RPS`. Проте у `mixed-workload` спостерігається **розбіжність метрик**: медіанна затримка `p50` покращилася на `-56.7%` (`974.65 → 421.76 ms`), а пропускна здатність зросла на `+88.6%` (`18.61 → 35.10 RPS`), **але хвостова затримка `p95` погіршилася на `+91.4%`** (`1684.86 → 3224.87 ms`, із великим розкидом між повторами: `3357.79 ms`, `3224.87 ms`, `960.32 ms`).
-- **Ймовірні причини (гіпотези, узгоджені з CPU/runtime профілем):** при майже вдвічі вищому RPS у `mixed-workload` зростає конкуренція записів `POST /tournaments/:id/register` (`SELECT ... FOR UPDATE` на одному відкритому турнірі), а також збільшуються паузи V8 GC (`14.28%` CPU проти `9.96%` у `before`) та файлові операції `runtimeMetrics.ts` на `0.75 CPU` контейнері (`eventLoopDelayP95PeakMs = 2667.58 ms`).
-- **Висновок:** для `mixed-workload` **не можна заявляти безумовне покращення за всіма метриками** — покращилися пропускна здатність та типова (`p50`) затримка, але хвостова затримка (`p95`) погіршилася та потребує подальшої оптимізації (зокрема пагінації `GET /tournaments` і зниження тиску на GC/блокування).
+### Аналіз результатів load-тесту та поведінки `mixed-workload`
+- **Покращення в усіх 4 сценаріях:** після уніфікації колектора (`scripts/externalRuntimeMetrics.cjs` для обох прогонів) в усіх чотирьох сценаріях — включно з `mixed-workload` — одночасно покращилися `p50`, `p95` і `RPS` без жодної помилки, таймауту або non-2xx.
+- **Стійкість `mixed-workload`:** медіанна затримка `p50` знизилася на `-66.7%` (`602.54 → 200.85 ms`), хвостова `p95` — на `-68.4%` (`1194.15 → 377.67 ms`, низький розкид між повторами: `377.67`, `392.96`, `366.82 ms`, `stdev = 13.13 ms`), а `RPS` виріс на `+224.1%` (`29.10 → 94.30`).
+- **Поточне обмеження після оптимізацій БД:** у `after` основна частка активного CPU змістилася на V8 Garbage Collector (`19.09%` загального часу), клієнт Prisma (`Te` `6.65%`, `parseEngineResponse` `2.42%`) та Fastify JSON `serialize` (`5.52%`) при `0.75 CPU` контейнера (піковий `ELU = 0.9985`). Через це у `tournaments-list` і `bracket-read` зберігається помірна варіативність `p95` між повторами (`297.47–372.86 ms` та `372.30–494.84 ms`); подальший резерв — пагінація `GET /tournaments` та зниження обсягу алокацій у JSON-серіалізації.
 
 ---
 
 ## 6. Рейтинг вузьких місць та зв'язок із вибором `registration` для Track 3
 
-1. **`users` (`GET /users/:id/stats`)** — №1 за HTTP-латентністю у `before` (`p95 = 1973.56 ms`, `14.70 RPS`, два `Seq Scan` по `matches`).
-2. **`bracket` (`GET /tournaments/:id/bracket`)** — №2 (`p95 = 936.31 ms`, `31.20 RPS`, `Seq Scan` по `matches` + 2 `Hash Join`).
-3. **`registration` (`GET /tournaments` + `POST /tournaments/:id/register`)** — `p95 = 929.16 ms`, `36.40 RPS`, `Seq Scan` по `registrations` (`33.631 ms` SQL) і транзакційні блокування `FOR UPDATE`.
-4. **Зв'язок із Track 3:** на необмеженому хості Track 1 (`reports/load/baseline-703a4f3.md`) саме `tournaments-list` (`registration`) мав найгірший `p95` (`90.86 ms`, `340.50 RPS`), а `register` розхитував `mixed-workload`, тому команда винесла `registration` у `@node-project/registration` (`79bbe38`). У Docker із `0.25 CPU` для PostgreSQL сканування `matches` вийшло на перше місце, тож Track 2 оптимізував усі три модулі без порушення меж пакету Track 3.
+За результатами чистого baseline-прогону `before` (`be0497e`) у Docker (`0.75 CPU` app / `0.25 CPU` PostgreSQL) 3 найслабші модулі:
+
+1. **`users` (`GET /users/:id/stats`)** — №1 за HTTP-латентністю у `before` (`p95 = 1887.36 ms`, `p50 = 1201.74 ms`, `14.40 RPS`; два `Seq Scan` по `matches`, по `1334` буферів кожен). Після додавання індексів: `p95 = 308.55 ms` (`-83.7%`), `96.80 RPS` (`+572.2%`).
+2. **`bracket` (`GET /tournaments/:id/bracket`)** — №2 (`p95 = 695.11 ms`, `p50 = 405.66 ms`, `45.60 RPS`; `Seq Scan` по `matches` + 2 `Hash Join`, `shared hit=1461`, `71.944 ms` SQL). Після індексу `matches(tournament_id, round, id)`: `p95 = 425.06 ms` (`-38.9%`), `61.80 RPS` (`+35.5%`), залишається найбільш ресурсоємним read-ендпоінтом за `p95` у `after`.
+3. **`registration` (`GET /tournaments` + `POST /tournaments/:id/register`)** — №3 (`p95 = 589.30 ms`, `p50 = 327.05 ms`, `57.00 RPS`; `Seq Scan` по `registrations` + `HashAggregate`, `shared hit=465`, `7.457 ms` SQL). Після читання `current_players`: `p95 = 335.42 ms` (`-43.1%`), `80.41 RPS` (`+41.1%`).
+4. **Зв'язок із Track 3:** на необмеженому хості Track 1 (`reports/load/baseline-703a4f3.md`) саме `tournaments-list` (`registration`) мав найгірший `p95` (`90.86 ms`, `340.50 RPS`), а за перевіркою команди 15.12 розкид `65.86–93.15 ms` у `mixed-workload` на хості був варіативністю між повторами, а не наслідком операцій запису (`register`). На основі цих даних і меж домену команда винесла `registration` у `@node-project/registration` (`79bbe38`). У Docker із `0.25 CPU` для PostgreSQL сканування `matches` вийшло на перше місце, тож Track 2 оптимізував усі три модулі без порушення меж пакету Track 3.
 
 ---
 
 ## 7. Frontend (атрибуція) та обмеження
 
-- Lighthouse-звіти [before.html](../lighthouse/before.html) (`Performance: 92`, `CLS: 0.174`) та [after.html](../lighthouse/after.html) (`Performance: 100`, `Accessibility: 100`, `SEO: 92`, `CLS: 0.001`) створено **Track 1** (`2f940a4`); Track 2 лише верифікує та підключає ці артефакти без заявлення самостійного запуску Chrome Lighthouse.
+- Lighthouse-звіти [before.html](../lighthouse/before.html) (`Performance: 92`, `Accessibility: 87`, `Best Practices: 100`, `SEO: 83`, `CLS: 0.174`) та [after.html](../lighthouse/after.html) (`Performance: 100`, `Accessibility: 100`, `Best Practices: 100`, `SEO: 92`, `CLS: 0.001`) створено **Track 1** (`2f940a4`); Track 2 лише верифікує та підключає ці артефакти без заявлення самостійного запуску Chrome Lighthouse.
 - Node.js не надає прямого лічильника системного `iowait`; `eventLoopIdleProxy` є лише контекстним показником.
 - `eventLoopDelayP95PeakMs` — це максимум `p95` серед окремих 1-секундних інтервалів, а не загальний `p95` тесту.
