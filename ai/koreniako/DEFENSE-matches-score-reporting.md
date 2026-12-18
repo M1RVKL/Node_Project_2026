@@ -30,6 +30,6 @@
 
 ## 5. Здача
 
-- **Follow-up PR (`fix/lab2-followup` → `main`):** [вставити реальний URL нового PR після відкриття]
+- **Follow-up PR (`fix/lab2-followup` → `main`):** [(https://github.com/M1RVKL/Node_Project_2026/pull/36)]
 - **Слід AI:** `ai/koreniako/08-lab2-followup-prompts.md` (історія PR #8/#15 не збереглася, зафіксовано чесно).
 - **DEFENSE** цей файл.
